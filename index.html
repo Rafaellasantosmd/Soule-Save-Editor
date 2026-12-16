@@ -3,34 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Save Editor for PUKEY GODDESS SHOT TRICK / Drunken Goddess Reflux</title>
-<meta name="description" content="Free, open-source save editor for PUKEY GODDESS SHOT TRICK (Drunken Goddess Reflux). Edit coins, level, souls, drinks, endings and more. Runs entirely in your browser.">
+<title>Soule Save Editor for PUKEY GODDESS SHOT TRICK / Drunken Goddess Reflux</title>
+<meta name="description" content="Free, open-source save editor for PUKEY GODDESS SHOT TRICK (Drunken Goddess Reflux). Edit coins, level, souls, drinks, cards, endings and more. Runs entirely in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Shrikhand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="sign">
-  <h1>Pandemonium<br><span>Save Editor</span></h1>
-  <p class="sub">For PUKEY GODDESS SHOT TRICK / Drunken Goddess Reflux. Your save never leaves this page: everything runs in your browser.</p>
+<header class="top">
+  <a class="brand" href="#top">
+    <img class="brand-icon" id="brandIcon" alt="">
+    <span class="brand-name">Soule</span>
+    <span class="brand-tag">Save editor</span>
+  </a>
+  <nav id="nav" class="nav" aria-label="Sections"></nav>
+  <a class="btn btn-ghost btn-small" href="https://github.com/Rafaellasantosmd/Soule-Save-Editor">GitHub</a>
 </header>
 
+<section class="hero" id="top">
+  <div class="hero-art" aria-hidden="true"></div>
+  <div class="hero-in">
+    <span class="tag">Fan-made · Works offline</span>
+    <h1><span class="h1a">Soule</span><span class="h1b">Save Editor</span></h1>
+    <p class="lede">Edit your <strong>PUKEY GODDESS SHOT TRICK</strong> save, sold in English as <strong>Drunken Goddess Reflux</strong>. Coins, LEVEL, souls, drinks, cards and endings. Your file never leaves this page.</p>
+    <div class="cta">
+      <button type="button" class="btn btn-pink" id="pick">Open your save</button>
+      <a class="btn btn-ghost" href="#where">Where is my save?</a>
+    </div>
+    <dl class="tally" id="tally"></dl>
+  </div>
+</section>
+
 <main>
-  <section id="drop" class="drop" tabindex="0" aria-label="Open a save file">
-    <svg class="glass" viewBox="0 0 120 150" aria-hidden="true">
-      <path class="glass-body" d="M14 10 L106 10 L94 132 Q93 140 85 140 L35 140 Q27 140 26 132 Z"/>
-      <path class="glass-liquor" d="M24 58 L96 58 L94 132 Q93 140 85 140 L35 140 Q27 140 26 132 Z"/>
-      <path class="glass-shine" d="M30 20 L36 120"/>
-    </svg>
-    <div class="drop-text">
-      <h2>Drop your <code>GameData.sav</code> here</h2>
-      <p>or <button type="button" id="pick" class="linkish">choose a file</button>. SystemData.sav works too.</p>
-      <details class="where">
-        <summary>Where is my save?</summary>
-        <p>Press <kbd>Win</kbd>+<kbd>R</kbd>, paste <code>%USERPROFILE%\AppData\LocalLow\AllianceArts\PUKEY_GODDESS_SHOT_TRICK</code> and press Enter. Copy the folder somewhere safe before editing anything.</p>
-        <p>Close the game first. If Steam Cloud brings the old save back, turn off Steam Cloud for the game while you swap the file, launch once, then turn it back on.</p>
-      </details>
+  <section id="drop" class="panel drop" tabindex="0" aria-label="Open a save file">
+    <p class="panel-label">Step 1</p>
+    <h2>Drop <code>GameData.sav</code> anywhere on this page</h2>
+    <p>Or click here to choose it. <code>SystemData.sav</code> (language setting) works too.</p>
+    <div id="where" class="where">
+      <p class="panel-label">Where is my save?</p>
+      <ol>
+        <li>Close the game.</li>
+        <li>Press <kbd>Win</kbd> + <kbd>R</kbd>, paste <code>%USERPROFILE%\AppData\LocalLow\AllianceArts\PUKEY_GODDESS_SHOT_TRICK</code> and press Enter.</li>
+        <li><strong>Copy that whole folder somewhere safe.</strong> That is your backup.</li>
+      </ol>
+      <p>If Steam Cloud brings your old save back, turn Steam Cloud off for the game while you swap the file, launch once, then turn it back on.</p>
     </div>
     <input type="file" id="file" accept=".sav" hidden>
   </section>
@@ -42,29 +59,30 @@
         <span id="status" aria-live="polite">No changes</span>
       </div>
       <div class="bar-actions">
-        <button type="button" id="undo" class="ghost" disabled>Discard changes</button>
-        <button type="button" id="other" class="ghost">Open another file</button>
-        <button type="button" id="download" class="primary">Download edited save</button>
+        <button type="button" id="undo" class="btn btn-ghost btn-small" disabled>Discard changes</button>
+        <button type="button" id="other" class="btn btn-ghost btn-small">Open another file</button>
+        <button type="button" id="download" class="btn btn-pink">Download edited save</button>
       </div>
     </div>
     <div id="groups"></div>
-    <details class="power">
+    <details class="panel power">
       <summary>Advanced: JSON export and import</summary>
       <p>Export the whole save as JSON, edit it in any text editor, then import it back. Useful for comparing two saves or scripting changes.</p>
       <div class="row">
-        <button type="button" id="exportJson" class="ghost">Export JSON</button>
-        <button type="button" id="importJson" class="ghost">Import JSON</button>
+        <button type="button" id="exportJson" class="btn btn-ghost btn-small">Export JSON</button>
+        <button type="button" id="importJson" class="btn btn-ghost btn-small">Import JSON</button>
         <input type="file" id="jsonFile" accept=".json" hidden>
       </div>
     </details>
   </section>
 
-  <p id="error" class="error" role="alert" hidden></p>
+  <p id="error" class="panel error" role="alert" hidden></p>
 </main>
 
 <footer>
   <p>Unofficial fan tool, not affiliated with WHO YOU or Alliance Arts. Always keep a backup: edited saves can break progress, and a game update can change the save format.</p>
-  <p><a href="https://github.com/Rafaellasantosmd/Soule-Save-Editor">Source on GitHub</a> · MIT license</p>
+  <p>Art and achievement icons belong to Alliance Arts and WHO YOU and load straight from Steam. Names of souls, drinks, cards and endings come from the community wikis.</p>
+  <p><a href="https://github.com/Rafaellasantosmd/Soule-Save-Editor">Source on GitHub</a>, MIT license.</p>
 </footer>
 
 <script src="gvas.js"></script>

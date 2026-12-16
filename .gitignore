@@ -3,3 +3,6 @@
 *.vdf
 *.json
 !package.json
+
+# local helper
+publicar.bat

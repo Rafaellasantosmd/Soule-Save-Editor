@@ -4,31 +4,159 @@
   const G = window.GVAS;
   const $ = (s) => document.querySelector(s);
 
+  // ------------------------------------------------------------ game art
+  // Art and achievement icons, loaded from Steam's CDN (not stored in this repo).
+  const CDN = 'https://shared.fastly.steamstatic.com/community_assets/images/apps/4150720/';
+  const HERO = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4150720/0b2e119f292fa34eb765f05684715f3a8cb5812e/library_hero.jpg';
+  const ICON = {
+    // colour versions
+    pukey: 'ce7bf23e0b11f7dbf5aaab25c8c91f73c9ee2275',
+    deception: '8ff89469008456e2e264af16515cf47dca4afe4c',
+    water: '86f4be4bf84ff28915756a1eb5c3e8e06d6ad415',
+    satavodka: '9d8cdda04d6ca26fd9159a2e15fcc36ee4ae9f94',
+    lucifabsinthe: '0adb8bbd6c033cef96326da2733d7b37e9e8edc2',
+    mammotreau: '6fc252d8447051861b880938e0b385d44a54b274',
+    belphemead: 'e398ad2229890d5e45f5424451ab56ff55114081',
+    beelzebourbon: '672a2d6087d1964ef6795ec4d0c01f240bd4550c',
+    hellspirytus: '0b55ebb1e3457ddc81d433293bb2f55469cc625c',
+    leviavit: '8507c7183afd340db73725fcb4e4704cf8c0fd77',
+    asmoretto: '2824bf155e899f7f26235b728850b84bf5261481',
+    oneNight: '8e645c7a78b278b6812b0c242d0a1d0ab0738b50',
+    pukeyKiss: '31d8f6ebbb3de20de8267c10a04f72ceee821216',
+    delirium: 'a3be109d591ed360d762c386572fe755e69cd02d',
+    ninetyNine: '1bd6c3dd88afa50789528069a2362058fd83fd31',
+    badBuzz: '91ed345a65d81edc643d0b7dfc4e4ade745ed5dc',
+    flatBroke: '4f8e362deb85271a868cfdb81bb2897f0a27b4e1',
+    // only the grey version is known so far
+    firstToast: 'b4cc8a015a753b2af6368532b91974f8053923d2',
+    cocytus: '0939739f84e03ecfe502c305f6682c3256d403ab',
+    engagement: 'a060c2aff396035ea4a6d90e256bcc2977e79637',
+    astaquila: '6d492f81135272aa1c15943b984920f6adebd8c3',
+  };
+  const iconUrl = (k) => CDN + ICON[k] + '.jpg';
+  function iconImg(k, cls, alt) {
+    const img = document.createElement('img');
+    img.src = iconUrl(k); img.alt = alt || ''; img.decoding = 'async';
+    if (cls) img.className = cls;
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+    return img;
+  }
+
+  // ------------------------------------------------------------ game data
+  // Names come from the community wikis and are matched to the save's internal IDs:
+  // drinks by the game's texture numbers (hellmouth-010, lucifabsinthe-050...),
+  // cards and endings by the in-game order the wikis list, checked against real saves.
+  const SINS = {
+    WRATH: ['Wrathful', 'satavodka'], PRIDE: ['Prideful', 'lucifabsinthe'], GREED: ['Greedy', 'mammotreau'],
+    SLOTH: ['Slothful', 'belphemead'], GLUTTONY: ['Gluttonous', 'beelzebourbon'], ENVY: ['Envious', 'leviavit'],
+    LUST: ['Lustful', 'asmoretto'],
+  };
+  const VIRTUES = { CHARITY: 'Benevolent', HOPE: 'Hopeful', FAITH: 'Faithful', JUSTICE: 'Just', PRUDENCE: 'Prudent', FORTITUDE: 'Courageous', COURAGE: 'Courageous', TEMPERANCE: 'Disciplined' };
+  const ONE_ROUND = { BLESSED: 'Blessed Soul', DRUNKARD: "Drunkard's Soul", MISER: "Miser's Soul", REJECTION: 'Intolerant Soul', INTOLERANT: 'Intolerant Soul' };
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+  // returns { name, icon, sure } or null
+  function soulInfo(id) {
+    if (typeof id !== 'string') return null;
+    let m = id.match(/^SOULS_(UNIQUE|COMMON)_([A-Z]+)0?(\d)$/);
+    if (m && SINS[m[2]]) {
+      const n = +m[3];
+      return { name: SINS[m[2]][0] + ' Soul ' + (ROMAN[n] || n), icon: SINS[m[2]][1], sure: m[1] === 'UNIQUE' && n <= 4 };
+    }
+    if (m && m[1] === 'UNIQUE' && VIRTUES[m[2]]) return { name: VIRTUES[m[2]] + ' Soul', icon: null, sure: false };
+    if (m && m[1] === 'UNIQUE' && m[2] === 'DAREKA') return { name: 'Lost Soul ' + (ROMAN[+m[3]] || m[3]), icon: null, sure: false };
+    if (m && m[1] === 'COMMON' && ONE_ROUND[m[2]]) return { name: ONE_ROUND[m[2]], icon: null, sure: m[2] === 'BLESSED' || m[2] === 'DRUNKARD' };
+    m = id.match(/^SOULS_SPECIAL_(GOLD|SILVER)\d+$/);
+    if (m) return { name: (m[1] === 'GOLD' ? 'Golden' : 'Silver') + ' Soul', icon: null, sure: true };
+    return null;
+  }
+  const KEY_ITEMS = { KEY_GOLD: ['Golden Key', null], KEY_SILVER: ['Silver Key', null], KEY_GODDESS_FRAGMENT: ['Goddess Fragment', 'delirium'] };
+  function keyInfo(id) { const k = KEY_ITEMS[id]; return k ? { name: k[0], icon: k[1], sure: true } : null; }
+  const SOUL_SUGGESTIONS = Object.keys(SINS).flatMap(s => [1, 2, 3, 4].map(n => 'SOULS_UNIQUE_' + s + '0' + n));
+
+  // id: [name, icon, ABV, how you get it]
+  const DRINKS = {
+    10: ['Hellmouth', null, '1', 'Always on the menu'],
+    20: ['Hellquila', null, '5', 'Always on the menu'],
+    30: ['Water', 'water', '-3', "Femme's rules"],
+    40: ['Hellspirytus', 'hellspirytus', '9', "Femme's rules"],
+    50: ['Lucifabsinthe', 'lucifabsinthe', '1', 'Prideful Soul I'],
+    60: ['Belphemead', 'belphemead', '1', 'Slothful Soul I'],
+    70: ['Asmoretto', 'asmoretto', '1', 'Lustful Soul I'],
+    80: ['Satavodka', 'satavodka', '5', 'Wrathful Soul I'],
+    90: ['Mammotreau', 'mammotreau', '5', 'Greedy Soul I'],
+    100: ['Leviavit', 'leviavit', '5', 'Envious Soul I'],
+    110: ['Beelzebourbon', 'beelzebourbon', '5', 'Gluttonous Soul I'],
+    120: ['Astaquila', 'astaquila', '=Femme', 'Goddess Fragment'],
+  };
+  const drinkInfo = (id) => DRINKS[id] ? { name: DRINKS[id][0], icon: DRINKS[id][1], sure: true } : null;
+
+  // id: [name, icon, soul line that levels it]
+  const CARDS = {
+    1: ['Check', 'deception', 'Lost Souls'],
+    2: ['Double-Fist', 'deception', 'Lost Souls'],
+    3: ['Cool Off', 'deception', 'Lost Souls'],
+    4: ["Demon's Blessing", 'mammotreau', 'Greedy Souls'],
+    5: ['Bell of Confusion', 'belphemead', 'Slothful Souls'],
+    6: ['Breakthrough', 'satavodka', 'Wrathful Souls'],
+    7: ['Doping', 'beelzebourbon', 'Gluttonous Souls'],
+    8: ['Heaven or Hell', 'lucifabsinthe', 'Prideful Souls'],
+    9: ['Pukey Kiss', 'pukeyKiss', 'Lustful Souls'],
+    10: ['Resetting Shot', 'leviavit', 'Envious Souls'],
+  };
+  const cardInfo = (id) => CARDS[id] ? { name: CARDS[id][0], icon: CARDS[id][1], sure: true } : null;
+  const LEVELS = ['Lv. 1', 'Lv. 2', 'Lv. 3', 'MAX'];
+  const LEVEL_BTN = ['1', '2', '3', 'MAX'];
+
+  // id: [name, type, css class]
+  const ENDINGS = {
+    1: ['PERDITION', 'Game over', 'over'],
+    2: ['LUSSURIA', 'Secret', ''],
+    3: ['RIVEDER LE STELLE', 'Branch', ''],
+    4: ["I'm In", 'Branch', ''],
+    5: ['DARLING DIED', 'Game over', 'over'],
+    6: ['SELF-POLLUTION', 'Game over', 'over'],
+    7: ["PANDORA'S BOX", 'Secret', ''],
+    8: ['BEHOLD, HELL IS WITHIN YOU', 'Branch', ''],
+    9: ['GODDESS REGAINED', 'True ending', 'true'],
+    10: ['PARADISE LOST', 'Main ending', ''],
+    11: ['A TOAST TO HELL', 'Final ending', 'true'],
+  };
+  const endingInfo = (id) => ENDINGS[id] ? { name: ENDINGS[id][0], icon: null, sure: true } : null;
+
   // ------------------------------------------------------------ field catalogue
   // Friendly names for the fields we know. Anything not listed still shows up under "Other".
   const GROUPS = [
-    { id: 'progress', title: 'Progress', desc: 'Keep level and XP consistent with each other, or the game may correct them on load.' },
-    { id: 'souls', title: 'Souls and key items' },
-    { id: 'unlocks', title: 'Drinks and skill items', desc: 'These are internal IDs. Adding an ID the game does not have can break the save, so only add values you have seen in another save.' },
-    { id: 'endings', title: 'Endings' },
-    { id: 'notes', title: 'Notes, paintings and tutorials' },
-    { id: 'run', title: 'Current run' },
-    { id: 'system', title: 'Settings' },
-    { id: 'other', title: 'Other fields', desc: 'Fields this editor has no friendly name for yet.' },
+    { id: 'progress', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
+    { id: 'souls', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Soul names come from the wiki. A name marked with ? is a best guess from the ID.' },
+    { id: 'drinks', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
+    { id: 'cards', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
+    { id: 'endings', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
+    { id: 'notes', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
+    { id: 'run', icon: 'ninetyNine', tag: 'Right now', title: 'Current run' },
+    { id: 'system', icon: 'water', tag: 'SystemData', title: 'Settings' },
+    { id: 'other', icon: 'pukeyKiss', tag: 'Unmapped', title: 'Other fields', desc: 'Fields this editor has no friendly name for yet.' },
   ];
+  const LABELERS = {
+    AcquiredSoulCounts: soulInfo, RecentAcquiredSoulIDs: soulInfo,
+    OwnedKeyItemIDs: keyInfo, EverAcquiredKeyItemIDs: keyInfo,
+    UnlockedDrinkIDs: drinkInfo, CurrentSkillItemIDs: cardInfo, SeenSkillRanks: cardInfo,
+    AchievedEndingIDs: endingInfo, EndingIDsReachedThisRun: endingInfo,
+  };
+  const FIELD_ICONS = { Coins: 'flatBroke', AlcoholMax: 'hellspirytus', OneNightCount: 'oneNight', bHasWonAgainstFam: 'delirium', PlayerLevel: 'ninetyNine' };
   const FIELDS = {
     PlayerLevel: ['progress', 'Player level'],
     TotalXP: ['progress', 'Total XP'],
     Coins: ['progress', 'Coins'],
     LP: ['progress', 'LP'],
-    GameLevel: ['progress', 'LEVEL', 'Current difficulty level.'],
+    GameLevel: ['progress', 'LEVEL', 'Story level, 1 to 4.'],
     LevelWinCount: ['progress', 'Wins at this LEVEL'],
     AlcoholMax: ['progress', 'Max alcohol'],
-    PersistentAlcoholMaxBonus: ['progress', 'Permanent max alcohol bonus', 'Can be negative.'],
+    PersistentAlcoholMaxBonus: ['progress', 'Permanent max alcohol bonus', 'Can be negative: Cool Off lowers it.'],
     InitialActiveTrickCount: ['progress', 'Starting active tricks'],
-    OneNightCount: ['progress', 'One-night count'],
+    OneNightCount: ['progress', 'Nights with Femme', 'The third night ends the run in LUSSURIA.'],
     bHasWonAgainstFam: ['progress', 'Has beaten Femme'],
     LastSavedTime: ['progress', 'Last saved'],
+    EachRoundWinCounts: ['progress', 'Wins per round', 'Round number and wins.'],
     SaveDataVersion: ['progress', 'Save format version', 'Leave this alone. The game uses it to migrate old saves.'],
 
     AcquiredSoulCounts: ['souls', 'Souls owned', 'Soul ID and how many you hold.'],
@@ -36,11 +164,11 @@
     OwnedKeyItemIDs: ['souls', 'Key items owned'],
     EverAcquiredKeyItemIDs: ['souls', 'Key items ever acquired'],
 
-    UnlockedDrinkIDs: ['unlocks', 'Unlocked drinks'],
-    CurrentSkillItemIDs: ['unlocks', 'Current skill items'],
-    SkillItemRanks: ['unlocks', 'Skill item ranks', 'Skill item ID and its rank.'],
-    SeenSkillRanks: ['unlocks', 'Seen skill ranks'],
-    EachRoundWinCounts: ['unlocks', 'Wins per round', 'Round number and wins.'],
+    UnlockedDrinkIDs: ['drinks', 'Unlocked drinks'],
+
+    SkillItemRanks: ['cards', 'Card levels'],
+    CurrentSkillItemIDs: ['cards', 'Active cards', 'Card IDs the save lists as active.'],
+    SeenSkillRanks: ['cards', 'Card levels already shown', 'The game uses this to know which upgrades it has announced.'],
 
     AchievedEndingIDs: ['endings', 'Endings achieved'],
     EndingIDsReachedThisRun: ['endings', 'Endings reached this run'],
@@ -98,6 +226,7 @@
     st.classList.toggle('dirty', ch.length > 0);
     $('#undo').disabled = !ch.length;
     document.querySelectorAll('.field[data-prop]').forEach(el => el.classList.toggle('changed', ch.includes(el.dataset.prop)));
+    drawTally();
   }
 
   // ------------------------------------------------------------ element builders
@@ -176,14 +305,24 @@
     return text;
   }
 
+  // friendly name (+ icon) for a value, or null
+  function labelParts(x, labeler) {
+    const info = labeler ? labeler(x) : null;
+    if (!info) return null;
+    const name = h('b', {}, info.name, info.sure ? null : h('span', { class: 'guess', title: 'Best guess from the wiki naming pattern' }, ' ?'));
+    return { info, name, icon: info.icon ? iconImg(info.icon) : null };
+  }
+
   // chips for arrays/sets of scalars
-  function chipList(list, elemType, datalistId) {
+  function chipList(list, elemType, datalistId, labeler) {
     const wrap = h('div');
     const draw = () => {
       wrap.replaceChildren();
       const chips = h('div', { class: 'chips' });
       list.items.forEach((x, i) => {
-        chips.append(h('span', { class: 'chip' }, String(typeof x === 'object' && x ? x.name : x),
+        const raw = String(typeof x === 'object' && x ? x.name : x);
+        const lp = labelParts(x, labeler);
+        chips.append(h('span', { class: 'chip', title: lp ? raw : null }, lp ? [lp.icon, lp.name] : raw,
           h('button', { type: 'button', 'aria-label': 'Remove ' + x, onclick: () => { list.items.splice(i, 1); draw(); refreshStatus(); } }, '×')));
       });
       if (!list.items.length) chips.append(h('span', { class: 'raw' }, 'Empty'));
@@ -206,19 +345,28 @@
   }
 
   // table for maps with scalar keys and scalar values
-  function mapTable(map, kt, vt, datalistId) {
+  function mapTable(map, kt, vt, datalistId, labeler) {
     const wrap = h('div');
     const draw = () => {
       wrap.replaceChildren();
       const list = h('div', { class: 'kv' });
-      map.entries.forEach((entry, i) => {
+      // show labelled entries grouped by name; the save keeps its own order
+      const order = map.entries.slice();
+      if (labeler) {
+        const keyOf = e => { const i = labeler(e[0]); return i ? '0' + i.name : '1' + String(e[0]); };
+        order.sort((a, b) => keyOf(a).localeCompare(keyOf(b), 'en', { numeric: true }));
+      }
+      order.forEach((entry) => {
         const id = 'f' + (++uid);
         const simple = isScalarType(vt);
         const keyText = typeof entry[0] === 'object' && entry[0] ? (entry[0].name ?? snap(entry[0])) : String(entry[0]);
+        const lp = labelParts(entry[0], labeler);
         list.append(h('div', { class: 'kv-row' + (simple ? '' : ' complex') },
-          h('label', { class: 'k', for: id }, keyText),
+          labeler ? (lp && lp.icon ? lp.icon : h('span', { class: 'noicon', 'aria-hidden': 'true' })) : null,
+          lp ? h('label', { class: 'k', for: id }, lp.name, h('small', {}, keyText))
+             : h('label', { class: 'k raw-key', for: id }, keyText),
           simple ? scalarInput(vt, () => entry[1], v => { entry[1] = v; }, id) : nodeEditor(vt, entry[1], () => entry[1], v => { entry[1] = v; }),
-          h('button', { type: 'button', class: 'rm', 'aria-label': 'Remove ' + keyText, onclick: () => { map.entries.splice(i, 1); draw(); refreshStatus(); } }, '×')));
+          h('button', { type: 'button', class: 'rm', 'aria-label': 'Remove ' + keyText, onclick: () => { map.entries.splice(map.entries.indexOf(entry), 1); draw(); refreshStatus(); } }, '×')));
       });
       wrap.append(map.entries.length ? list : h('p', { class: 'raw' }, 'Empty'));
       if (isScalarType(kt) && isScalarType(vt)) {
@@ -251,7 +399,7 @@
   }
 
   // generic editor for any value of any type
-  function nodeEditor(type, value, get, set, datalistId) {
+  function nodeEditor(type, value, get, set, datalistId, labeler) {
     if (isScalarType(type)) return scalarInput(type, get, set, 'f' + (++uid));
     if (type.name === 'StructProperty') {
       if (value.kind === 'native') {
@@ -262,7 +410,7 @@
     }
     if (type.name === 'ArrayProperty' || type.name === 'SetProperty') {
       const et = type.inner[0];
-      if (isScalarType(et)) return chipList(value, et, datalistId);
+      if (isScalarType(et)) return chipList(value, et, datalistId, labeler);
       // array of structs
       const wrap = h('div', { class: 'nested' });
       const draw = () => {
@@ -280,7 +428,7 @@
       draw();
       return wrap;
     }
-    if (type.name === 'MapProperty') return mapTable(value, type.inner[0], type.inner[1], datalistId);
+    if (type.name === 'MapProperty') return mapTable(value, type.inner[0], type.inner[1], datalistId, labeler);
     return h('span', { class: 'raw' }, 'Not editable here');
   }
 
@@ -289,6 +437,107 @@
     for (const p of struct.props) wrap.append(propField(p, false));
     return wrap;
   }
+
+  // ------------------------------------------------------------ card grids (drinks, cards, endings)
+  function artBox(icon, glyph) {
+    return h('div', { class: 'art' }, icon ? iconImg(icon) : h('span', { class: 'glyph', 'aria-hidden': 'true' }, glyph || '?'));
+  }
+  function drinkGrid(list) {
+    const wrap = h('div');
+    const draw = () => {
+      wrap.replaceChildren();
+      const grid = h('div', { class: 'cards' });
+      for (const id of Object.keys(DRINKS).map(Number)) {
+        const [name, icon, abv, how] = DRINKS[id];
+        const on = list.items.includes(id);
+        const sid = 'f' + (++uid);
+        grid.append(h('div', { class: 'card ' + (on ? 'on' : 'off') },
+          artBox(icon, name[0]),
+          h('h4', {}, name),
+          h('span', { class: 'meta' }, 'ABV ' + abv),
+          h('span', { class: 'meta dim' }, how),
+          h('label', { class: 'switchrow', for: sid },
+            h('input', { type: 'checkbox', class: 'switch', id: sid, checked: on, onchange: e => {
+              if (e.target.checked) { if (!list.items.includes(id)) list.items.push(id); }
+              else list.items = list.items.filter(x => x !== id);
+              draw(); refreshStatus();
+            } }), on ? 'Unlocked' : 'Locked')));
+      }
+      wrap.append(grid);
+      const unknown = list.items.filter(x => !(x in DRINKS));
+      if (unknown.length) wrap.append(h('p', { class: 'raw extra' }, 'Drink IDs this editor does not know yet (kept as they are): ' + unknown.join(', ')));
+    };
+    draw();
+    return wrap;
+  }
+
+  function cardGrid(map, vt) {
+    const wrap = h('div');
+    const draw = () => {
+      wrap.replaceChildren();
+      const grid = h('div', { class: 'cards' });
+      const ids = [...new Set(Object.keys(CARDS).map(Number).concat(map.entries.map(e => e[0])))];
+      for (const id of ids) {
+        const c = CARDS[id];
+        const entry = map.entries.find(e => e[0] === id);
+        const val = entry ? entry[1] : null;
+        const setVal = (v) => {
+          if (v === null) map.entries = map.entries.filter(e => e[0] !== id);
+          else if (entry) entry[1] = v; else map.entries.push([id, v]);
+          draw(); refreshStatus();
+        };
+        let control;
+        if (val === null || (val >= 0 && val <= 3)) {
+          control = h('div', { class: 'levels', role: 'group', 'aria-label': (c ? c[0] : 'Card ' + id) + ' level' },
+            LEVELS.map((lv, i) => h('button', { type: 'button', title: lv, 'aria-label': lv, 'aria-pressed': String(val === i), onclick: () => setVal(val === i ? null : i) }, LEVEL_BTN[i])));
+        } else {
+          control = scalarInput(vt, () => entry[1], v => { entry[1] = v; }, 'f' + (++uid));
+        }
+        grid.append(h('div', { class: 'card ' + (val === null ? 'off' : 'on') },
+          artBox(c ? c[1] : null, '#'),
+          h('h4', {}, c ? c[0] : 'Card #' + id),
+          h('span', { class: 'meta' }, val === null ? 'Not in save' : (val >= 0 && val <= 3 ? LEVELS[val] : 'Rank ' + val)),
+          c ? h('span', { class: 'meta dim' }, 'Levels from ' + c[2]) : null,
+          control));
+      }
+      wrap.append(grid, h('p', { class: 'hint' }, 'Click the active level again to remove the card from this list.'));
+    };
+    draw();
+    return wrap;
+  }
+
+  function endingGrid(list) {
+    const wrap = h('div');
+    const draw = () => {
+      wrap.replaceChildren();
+      const grid = h('div', { class: 'cards' });
+      for (const id of Object.keys(ENDINGS).map(Number)) {
+        const [name, type, cls] = ENDINGS[id];
+        const on = list.items.includes(id);
+        const sid = 'f' + (++uid);
+        grid.append(h('div', { class: 'card ending ' + (on ? 'on' : 'off') },
+          h('span', { class: 'num' }, String(id).padStart(2, '0')),
+          h('span', { class: 'ending-type ' + cls }, type),
+          h('h4', {}, name),
+          h('label', { class: 'switchrow', for: sid },
+            h('input', { type: 'checkbox', class: 'switch', id: sid, checked: on, onchange: e => {
+              if (e.target.checked) { if (!list.items.includes(id)) list.items.push(id); }
+              else list.items = list.items.filter(x => x !== id);
+              draw(); refreshStatus();
+            } }), on ? 'Seen' : 'Not seen')));
+      }
+      wrap.append(grid);
+      const unknown = list.items.filter(x => !(x in ENDINGS));
+      if (unknown.length) wrap.append(h('p', { class: 'raw extra' }, 'Ending IDs this editor does not know yet (kept as they are): ' + unknown.join(', ')));
+    };
+    draw();
+    return wrap;
+  }
+  const CUSTOM = {
+    UnlockedDrinkIDs: (p) => p.type.inner[0].name === 'IntProperty' ? drinkGrid(p.value) : null,
+    SkillItemRanks: (p) => p.type.inner[0].name === 'IntProperty' && p.type.inner[1].name === 'IntProperty' ? cardGrid(p.value, p.type.inner[1]) : null,
+    AchievedEndingIDs: (p) => p.type.inner[0].name === 'IntProperty' ? endingGrid(p.value) : null,
+  };
 
   function propField(p, top) {
     const meta = FIELDS[p.name];
@@ -306,11 +555,14 @@
     const set = v => { p.value = v; };
     if (p.type.name === 'BoolProperty') {
       const id = 'f' + (++uid);
-      field.append(h('label', { class: 'toggle', for: id }, scalarInput(p.type, get, set, id), h('span', {}, label)), h('span', { class: 'key' }, p.name));
+      const body = [h('label', { class: 'toggle', for: id }, scalarInput(p.type, get, set, id), h('span', {}, label)), h('span', { class: 'key' }, p.name)];
+      field.append(top && FIELD_ICONS[p.name] ? h('div', { class: 'field-head' }, iconImg(FIELD_ICONS[p.name], 'icon'), h('div', {}, body)) : h('div', {}, body));
     } else {
       const id = 'f' + (++uid);
-      const ed = isScalarType(p.type) ? scalarInput(p.type, get, set, id) : nodeEditor(p.type, p.value, get, set, datalistFor(p.name));
-      field.append(isScalarType(p.type) ? h('label', { for: id }, label) : h('span', { class: 'label' }, label), h('span', { class: 'key' }, p.name), ed);
+      const customEd = top && CUSTOM[p.name] ? CUSTOM[p.name](p) : null;
+      const ed = customEd || (isScalarType(p.type) ? scalarInput(p.type, get, set, id) : nodeEditor(p.type, p.value, get, set, datalistFor(p.name), top ? LABELERS[p.name] : null));
+      const title = h('div', {}, isScalarType(p.type) ? h('label', { for: id }, label) : h('span', { class: 'label' }, label), h('span', { class: 'key' }, p.name));
+      field.append(top && FIELD_ICONS[p.name] ? h('div', { class: 'field-head' }, iconImg(FIELD_ICONS[p.name], 'icon'), title) : title, ed);
     }
     if (hint) field.append(h('p', { class: 'hint' }, hint));
     return field;
@@ -327,6 +579,8 @@
     items('OwnedKeyItemIDs').concat(items('EverAcquiredKeyItemIDs')).forEach(x => sets.keys.add(x));
     items('AcquiredTipIDs').concat(items('ReadTipIDs')).forEach(x => sets.notes.add(x));
     items('SeenPaintingIDs').forEach(x => sets.paintings.add(x));
+    SOUL_SUGGESTIONS.forEach(x => sets.souls.add(x));
+    Object.keys(KEY_ITEMS).forEach(x => sets.keys.add(x));
     return sets;
   }
   function datalistFor(name) {
@@ -335,6 +589,22 @@
     if (/TipIDs/.test(name)) return 'dl-notes';
     if (/Painting/.test(name)) return 'dl-paintings';
     return undefined;
+  }
+
+  // ------------------------------------------------------------ tally (hero numbers)
+  function drawTally() {
+    const t = $('#tally');
+    let cells;
+    const find = n => state && state.save.root.props.find(p => p.name === n);
+    if (state && find('Coins')) {
+      const val = n => { const p = find(n); return p && typeof p.value === 'number' ? p.value : '?'; };
+      const len = n => { const p = find(n); return p && p.value && (p.value.items || p.value.entries) ? (p.value.items || p.value.entries).length : 0; };
+      cells = [[val('PlayerLevel'), 'Player lv'], [val('GameLevel'), 'LEVEL'], [val('Coins'), 'Coins'],
+        [len('AcquiredSoulCounts'), 'Souls'], [len('UnlockedDrinkIDs') + '/12', 'Drinks'], [len('AchievedEndingIDs') + '/11', 'Endings']];
+    } else {
+      cells = [['54', 'Souls'], ['12', 'Drinks'], ['10', 'Cards'], ['11', 'Endings'], ['0', 'Uploads'], ['100%', 'In browser']];
+    }
+    t.replaceChildren(...cells.map(([v, l]) => h('div', {}, h('dd', {}, String(v)), h('dt', {}, l))));
   }
 
   // ------------------------------------------------------------ render
@@ -347,9 +617,11 @@
 
     const names = collectNames();
     for (const [k, set] of Object.entries(names)) {
-      root.append(h('datalist', { id: 'dl-' + k }, [...set].map(v => h('option', { value: v }))));
+      const lab = k === 'souls' ? soulInfo : k === 'keys' ? keyInfo : null;
+      root.append(h('datalist', { id: 'dl-' + k }, [...set].map(v => { const i = lab && lab(v); return h('option', { value: v, label: i ? i.name : null }); })));
     }
 
+    const nav = [];
     const byGroup = new Map(GROUPS.map(g => [g.id, []]));
     for (const p of state.save.root.props) {
       const g = FIELDS[p.name] ? FIELDS[p.name][0] : 'other';
@@ -361,9 +633,14 @@
       // keep catalogue order for known fields
       props.sort((a, b) => (Object.keys(FIELDS).indexOf(a.name) + 1 || 999) - (Object.keys(FIELDS).indexOf(b.name) + 1 || 999));
       const grid = h('div', { class: 'grid' }, props.map(p => propField(p, true)));
-      root.append(h('section', { class: 'group', 'aria-labelledby': 'g-' + g.id },
-        h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', { class: 'gdesc' }, g.desc) : null, grid));
+      root.append(h('section', { class: 'group', id: 'sec-' + g.id, 'aria-labelledby': 'g-' + g.id },
+        h('div', { class: 'ghead' }, iconImg(g.icon, 'icon'),
+          h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null)),
+        grid));
+      nav.push(h('a', { href: '#sec-' + g.id }, g.title));
     }
+    $('#nav').replaceChildren(...nav);
+    drawTally();
     refreshStatus();
   }
 
@@ -375,10 +652,15 @@
   }
 
   // ------------------------------------------------------------ wiring
+  // hero art and brand icon from Steam
+  document.documentElement.style.setProperty('--hero-img', 'url("' + HERO + '")');
+  $('#brandIcon').src = iconUrl('pukey');
+  drawTally();
+
   const drop = $('#drop'), file = $('#file');
-  drop.addEventListener('click', e => { if (!e.target.closest('details')) file.click(); });
+  drop.addEventListener('click', e => { if (!e.target.closest('.where')) file.click(); });
   drop.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === drop) { e.preventDefault(); file.click(); } });
-  $('#pick').addEventListener('click', e => { e.stopPropagation(); file.click(); });
+  $('#pick').addEventListener('click', e => { e.stopPropagation(); if (state && changedProps().length && !confirm('Discard your changes and open another file?')) return; file.click(); });
   file.addEventListener('change', () => { if (file.files[0]) openFile(file.files[0]); file.value = ''; });
   ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
@@ -394,7 +676,7 @@
   });
   $('#other').addEventListener('click', () => {
     if (changedProps().length && !confirm('Discard your changes and open another file?')) return;
-    state = null; $('#editor').hidden = true; $('#drop').hidden = false; file.click();
+    state = null; $('#editor').hidden = true; $('#drop').hidden = false; $('#nav').replaceChildren(); drawTally(); file.click();
   });
   $('#exportJson').addEventListener('click', () => {
     download(JSON.stringify(state.save, replacer, 2), state.name.replace(/\.sav$/i, '') + '.json', 'application/json');

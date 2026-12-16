@@ -7,12 +7,12 @@ A free, open-source save editor for **PUKEY GODDESS SHOT TRICK** (also released 
 ## What you can edit
 
 - Player level, XP, coins, LP, LEVEL, max alcohol and the permanent alcohol bonus
-- Souls you own and how many of each
-- Key items (gold key, silver key, goddess fragment...)
-- Unlocked drinks, skill items and their ranks
-- Endings achieved
-- Notes, paintings and tutorial flags
-- The bar exploration state of your current run
+- **Souls** you own and how many of each, by name (Wrathful Soul I, Golden Soul...) with the matching drink icon
+- **Key items**: Golden Key, Silver Key, Goddess Fragment
+- **Drinks**: all 12 bottles of Hell's liquor, switch each one on or off
+- **Cards**: Drunken Deception card levels (Lv. 1 to MAX) with one click
+- **Endings**: all 11 endings as a checklist
+- Notes, paintings, tutorial flags and the bar exploration state of your current run
 - Anything else in the save, through a generic editor and JSON export/import
 
 ## How to use
@@ -30,7 +30,7 @@ If the game loads your old progress, Steam Cloud put the old file back. Right-cl
 
 ## Known limits
 
-- Drink, skill item and ending IDs are the game's internal numbers. Only add IDs you have seen in a real save, or the game may misbehave. If you map IDs to names, a pull request is very welcome.
+- Drink IDs (10 to 120) follow the numbers in the game's own texture names. Card IDs (1 to 10) and ending IDs (1 to 11) follow the in-game order listed by the community wikis and match real saves, but they are not confirmed by the developers. Corrections are welcome.
 - A game update can change the save format. The editor refuses to open any file it cannot write back byte-for-byte identical, so it will not silently corrupt a save, but always keep your backup.
 
 ## For developers
@@ -48,6 +48,12 @@ Run the round-trip test with Node:
 ```sh
 node tests/roundtrip.js path/to/GameData.sav
 ```
+
+## Credits
+
+- Art and achievement icons belong to Alliance Arts and WHO YOU. They are not stored in this repo: the page loads them straight from Steam.
+- Visual style inspired by the fan wiki [pukeygoddess.wiki](https://pukeygoddess.wiki).
+- Names of souls, drinks, cards and endings come from the community wikis ([pukeygoddess.wiki](https://pukeygoddess.wiki), [wikily.gg](https://wikily.gg/drunken-goddess-reflux), [NiaMeowDB](https://meowdb.com/db/drunken-goddess-reflux)). Soul names marked with `?` in the editor are best guesses from the ID.
 
 ## Disclaimer
 
