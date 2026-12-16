@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Outfit:wght@400;500;600&family=Space+Mono:wght@400;700&family=Tilt+Neon&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -23,7 +23,7 @@
 
 <section class="hero" id="top">
   <div class="hero-art" aria-hidden="true"></div>
-  <figure class="hero-shot" aria-hidden="true"><img id="heroShot" alt="" decoding="async"></figure>
+  <figure class="hero-shot" id="heroShot" aria-hidden="true"></figure>
   <div class="hero-in">
     <span class="tag">Open late · Fan-made · Runs in your browser</span>
     <h1><span class="h1a">Soule</span><span class="h1b">Save Editor</span></h1>
@@ -58,6 +58,8 @@
     </div>
     <input type="file" id="file" accept=".sav" hidden>
   </section>
+
+  <section id="scenes" class="scenes" aria-label="Scenes from the game"></section>
 
   <section id="editor" hidden>
     <div class="bar" role="region" aria-label="File actions">
@@ -95,7 +97,7 @@
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js" defer></script>
-<script src="gvas.js?v=6" defer></script>
-<script src="app.js?v=6" defer></script>
+<script src="gvas.js?v=7" defer></script>
+<script src="app.js?v=7" defer></script>
 </body>
 </html>

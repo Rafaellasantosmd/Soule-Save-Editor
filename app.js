@@ -28,6 +28,29 @@
   const STORE = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/';
   const PAGE_BG = STORE + '26c47eaf07ba6e9b51fd7f0065a17a3617ada8c8/page_bg_raw.jpg';
   const shot = (h, size) => STORE + h + '/ss_' + h + '.' + (size || '1920x1080') + '.jpg';
+  // Official animated clips from the Steam store page (the store's "GIFs").
+  const CLIPS = {
+    cheers: 'b1a1b02a76b59f65a767367378c8d125',
+    pour: '83ede52881245470cf2161866a3b8f9e',
+    deal: '0df7250d592311e528c91f5cdbc41f7f',
+    passout: 'ce3469e05a50b15a20488149a3c2b30d',
+    party: '4e0302d56709b9f6c595d1bbc2eaa331',
+  };
+  const clipObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const e of entries) { const v = e.target; if (e.isIntersecting && !RM) v.play().catch(() => {}); else v.pause(); }
+  }, { threshold: 0.15 }) : null;
+  function clip(key, cls) {
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    if (cls) v.className = cls;
+    for (const [ext, type] of [['webm', 'video/webm'], ['mp4', 'video/mp4']]) {
+      const src = document.createElement('source'); src.src = STORE + 'extras/' + CLIPS[key] + '.' + ext; src.type = type; v.append(src);
+    }
+    v.addEventListener('error', () => v.remove(), true);
+    if (clipObserver) clipObserver.observe(v); else if (!RM) v.autoplay = true;
+    return v;
+  }
   const SHOTS = {
     bar: '4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4',
     table: 'f354b24b2641c24ef45b396f5da6b117ed872d6a',
@@ -754,6 +777,7 @@
   // ------------------------------------------------------------ render
   function render() {
     $('#drop').hidden = true;
+    $('#scenes').hidden = true;
     $('#editor').hidden = false;
     $('#fname').textContent = state.name;
     const root = $('#groups');
@@ -781,7 +805,7 @@
       const grid = h('div', { class: 'grid' }, props.map(p => propField(p, true)));
       root.append(h('section', { class: 'group', id: 'sec-' + g.id, 'aria-labelledby': 'g-' + g.id },
         h('div', { class: 'ghead' + (g.art ? ' has-art' : '') },
-          g.art ? h('img', { class: 'gart', src: shot(SHOTS[g.art]), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }) : null,
+          g.clip ? clip(g.clip, 'gart') : g.art ? h('img', { class: 'gart', src: shot(SHOTS[g.art]), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }) : null,
           iconImg(g.icon, 'icon'),
           h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null)),
         grid));
@@ -802,7 +826,10 @@
   // ------------------------------------------------------------ wiring
   // hero art and brand icon from Steam
   document.documentElement.style.setProperty('--page-bg', 'url("' + PAGE_BG + '")');
-  $('#heroShot').src = shot(SHOTS.bar, '1920x1080');
+  const heroShot = $('#heroShot');
+  heroShot.style.backgroundImage = 'url("' + shot(SHOTS.bar, '1920x1080') + '")';
+  heroShot.append(h('img', { src: shot(SHOTS.bar, '1920x1080'), alt: '', decoding: 'async' }));
+  fxIn([...document.querySelectorAll('.hero-in > *')], 200);
   $('#brandIcon').src = iconUrl('pukey');
   drawTally();
 
@@ -825,7 +852,7 @@
   });
   $('#other').addEventListener('click', () => {
     if (changedProps().length && !confirm('Discard your changes and open another file?')) return;
-    state = null; $('#editor').hidden = true; $('#drop').hidden = false; $('#nav').replaceChildren(); drawTally(); file.click();
+    state = null; $('#editor').hidden = true; $('#drop').hidden = false; $('#scenes').hidden = false; $('#nav').replaceChildren(); drawTally(); file.click();
   });
   $('#exportJson').addEventListener('click', () => {
     download(JSON.stringify(state.save, replacer, 2), state.name.replace(/\.sav$/i, '') + '.json', 'application/json');
