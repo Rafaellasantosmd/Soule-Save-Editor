@@ -51,6 +51,26 @@
     if (clipObserver) clipObserver.observe(v); else if (!RM) v.autoplay = true;
     return v;
   }
+  // Femme's in-game sprite animations, shared as GIFs by @jordan1oi on X.
+  const STICKERS = {
+    cheers: 'HZF_PhNa8AAPaGG', cup: 'HZF_dDqbEAEAGg1', bounce: 'HZF_owyaIAARbec', sway: 'HZF_U5iaYAACN7Y',
+    wave: 'HZF_YJJaQAMk23O', happy: 'HZF_q_1aQAAZsxS', sleepy: 'HZF_woPaYAAolyF', pose: 'HZF_tBXbcAAiYMM', peek: 'HZF_jUdacAAecSl',
+  };
+  const stickerObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { stickerObserver.unobserve(e.target); fxPop(e.target); }
+  }, { threshold: 0.3 }) : null;
+  function sticker(key, cls, caption) {
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = !RM; v.preload = 'metadata';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.src = 'https://video.twimg.com/tweet_video/' + STICKERS[key] + '.mp4';
+    v.poster = 'https://pbs.twimg.com/tweet_video_thumb/' + STICKERS[key] + '?format=jpg&name=small';
+    const f = h('figure', { class: 'sticker ' + (cls || ''), 'aria-hidden': 'true' }, v, caption ? h('figcaption', {}, caption) : null);
+    v.onerror = () => f.remove();
+    if (clipObserver) clipObserver.observe(v);
+    if (stickerObserver) stickerObserver.observe(f);
+    return f;
+  }
   const SHOTS = {
     bar: '4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4',
     table: 'f354b24b2641c24ef45b396f5da6b117ed872d6a',
@@ -179,12 +199,12 @@
   // ------------------------------------------------------------ field catalogue
   // Friendly names for the fields we know. Anything not listed still shows up under "Other".
   const GROUPS = [
-    { id: 'progress', art: 'bar', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
-    { id: 'souls', art: 'lean', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Every soul ID in the game files, with its name from the wiki. Owning a soul gives its bonus when the save loads.' },
-    { id: 'drinks', art: 'table', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
-    { id: 'cards', art: 'cards', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
-    { id: 'endings', art: 'drunk', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
-    { id: 'notes', art: 'restroom', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
+    { id: 'progress', art: 'bar', sticker: 'pose', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
+    { id: 'souls', art: 'lean', sticker: 'bounce', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Every soul ID in the game files, with its name from the wiki. Owning a soul gives its bonus when the save loads.' },
+    { id: 'drinks', art: 'table', sticker: 'cup', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
+    { id: 'cards', art: 'cards', sticker: 'peek', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
+    { id: 'endings', art: 'drunk', sticker: 'sleepy', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
+    { id: 'notes', art: 'restroom', sticker: 'happy', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
     { id: 'run', art: 'hall', icon: 'ninetyNine', tag: 'Right now', title: 'Current run' },
     { id: 'system', icon: 'water', tag: 'SystemData', title: 'Settings' },
     { id: 'other', icon: 'pukeyKiss', tag: 'Unmapped', title: 'Other fields', desc: 'Fields this editor has no friendly name for yet.' },
@@ -797,6 +817,7 @@
     }
     const qa = quickActions();
     if (qa) { root.append(qa); nav.push(h('a', { href: '#sec-quick' }, 'Quick')); }
+    root.append(h('div', { class: 'intermission' }, sticker('wave', 'big', 'Cheers, Darling.')));
     for (const g of GROUPS) {
       const props = byGroup.get(g.id);
       if (!props.length) continue;
@@ -807,7 +828,8 @@
         h('div', { class: 'ghead' + (g.art ? ' has-art' : '') },
           g.clip ? clip(g.clip, 'gart') : g.art ? h('img', { class: 'gart', src: shot(SHOTS[g.art]), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }) : null,
           iconImg(g.icon, 'icon'),
-          h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null)),
+          h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null),
+          g.sticker ? sticker(g.sticker, 'ghead-sticker') : null),
         grid));
       nav.push(h('a', { href: '#sec-' + g.id }, ({ souls: 'Souls', notes: 'Notes', run: 'Run', other: 'Other' })[g.id] || g.title));
     }
@@ -829,6 +851,9 @@
   const heroShot = $('#heroShot');
   heroShot.style.backgroundImage = 'url("' + shot(SHOTS.bar, '1920x1080') + '")';
   heroShot.append(h('img', { src: shot(SHOTS.bar, '1920x1080'), alt: '', decoding: 'async' }));
+  $('.hero').append(sticker('cheers', 'hero-sticker'));
+  $('#drop').append(sticker('sway', 'drop-sticker'));
+  $('footer').prepend(sticker('happy', 'footer-sticker', 'See you next round, Darling.'));
   fxIn([...document.querySelectorAll('.hero-in > *')], 200);
   $('#brandIcon').src = iconUrl('pukey');
   drawTally();
