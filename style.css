@@ -341,46 +341,32 @@ footer p { max-width: 76ch; margin: 0 0 8px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- Femme stickers ---------- */
-.sticker { margin: 0; position: relative; display: inline-block; padding: 8px; background: #fff; border-radius: 22px; box-shadow: 0 0 0 3px var(--pink), 0 0 0 6px #fff, 0 14px 30px rgba(0, 0, 0, .45), 0 0 40px rgba(255, 79, 154, .35); animation: bob 3.2s ease-in-out infinite; }
-.sticker img, .sticker video { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 14px; }
-.sticker figcaption { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; font: 400 24px/1 var(--f-display); color: #fff; text-shadow: var(--neon-pink); background: rgba(12, 7, 16, .92); padding: 7px 18px 9px; border-radius: 999px; border: 1px solid var(--pink); }
-@keyframes bob { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -8px; rotate: 2deg; } }
-.hero-sticker { position: absolute; z-index: 2; width: 190px; right: calc(max(24px, (100% - var(--wrap)) / 2) + min(44%, 540px) - 120px); bottom: 70px; }
+/* ---------- Femme (cut-out sprite animations) ---------- */
+.sticker { margin: 0; position: relative; display: inline-block; pointer-events: none; animation: bob 3.4s ease-in-out infinite; }
+.sticker img { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px rgba(255, 79, 154, .75)) drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); }
+.sticker figcaption { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; font: 400 26px/1 var(--f-display); color: #fff; text-shadow: var(--neon-pink); background: rgba(12, 7, 16, .9); padding: 7px 18px 9px; border-radius: 999px; border: 1px solid var(--pink); }
+@keyframes bob { 0%, 100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -8px; rotate: 1.5deg; } }
+.hero-sticker { position: absolute; z-index: 2; width: 250px; left: calc(max(24px, (100% - var(--wrap)) / 2) + 52%); bottom: -6px; }
 .drop { position: relative; }
-.drop-sticker { position: absolute; width: 150px; right: 26px; top: -46px; animation-delay: -1s; }
-.ghead-sticker { position: absolute; right: 26px; top: 50%; width: 150px; margin-top: -78px; animation-delay: -.6s; }
-.ghead.has-art { overflow: visible; }
-.ghead.has-art .gart { border-radius: 24px; }
-.ghead.has-art::before { border-radius: 24px; }
-.intermission { margin: 64px auto 8px; text-align: center; background: none; box-shadow: none; transform: none; padding: 0; max-width: none; }
-.intermission .sticker.big { width: 260px; }
+.drop-sticker { position: absolute; width: 170px; right: 20px; bottom: -4px; animation-delay: -1s; }
+.drop .steps { margin-right: 180px; }
+.ghead-sticker { position: absolute; right: 18px; bottom: -8px; width: 190px; animation-delay: -.6s; }
+.ghead.has-art { overflow: visible; padding-right: 220px; }
+.ghead.has-art .gart, .ghead.has-art::before { border-radius: 24px; }
+.intermission { margin: 56px auto 0; text-align: center; }
+.intermission .sticker.big { width: 300px; }
 footer { position: relative; }
-.footer-sticker { float: right; width: 130px; margin: -40px 0 30px 24px; }
-.footer-sticker figcaption { font-size: 16px; }
+.footer-sticker { float: right; width: 170px; margin: -90px 0 20px 24px; }
+.footer-sticker figcaption { font-size: 17px; bottom: -6px; }
 @media (max-width: 760px) {
-  .hero-sticker { right: 18px; bottom: auto; top: 8px; width: 110px; }
-  .drop-sticker { width: 96px; right: 12px; top: -30px; }
-  .ghead-sticker { width: 88px; right: 10px; top: 10px; margin-top: 0; }
-  .ghead.has-art { padding-right: 104px; }
-  .footer-sticker { width: 100px; }
+  .hero-sticker { position: relative; order: 1; left: auto; right: auto; bottom: auto; top: auto; width: 170px; margin: -8px auto 12px; }
+  .drop-sticker { width: 104px; right: 8px; bottom: auto; top: -54px; }
+  .drop .steps { margin-right: 0; }
+  .ghead-sticker { width: 104px; right: 4px; bottom: -6px; }
+  .ghead.has-art { padding-right: 110px; }
+  .footer-sticker { width: 120px; margin-top: -60px; }
+  .intermission .sticker.big { width: 220px; }
 }
-/* ---------- animated clips ---------- */
+/* ---------- leftovers ---------- */
 video.gart { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: .7; }
-.scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 40px 0 0; }
-.scenes figure { margin: 0; padding: 10px 10px 14px; border-radius: 18px; background: linear-gradient(180deg, var(--glass), var(--glass-2)); border: 1px solid var(--edge); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); transition: transform .35s var(--ease), box-shadow .35s; }
-.scenes figure:nth-child(1) { transform: rotate(-2deg); }
-.scenes figure:nth-child(2) { transform: translateY(14px) rotate(1deg); }
-.scenes figure:nth-child(3) { transform: rotate(2.5deg); }
-.scenes figure:hover { transform: rotate(0) translateY(-6px); box-shadow: 0 20px 50px rgba(0, 0, 0, .5), 0 0 40px rgba(255, 79, 154, .3); }
-.scenes video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #140b1a; }
-.scenes figcaption, .intermission figcaption { font: 400 22px/1.2 var(--f-display); text-align: center; color: #ffe9f4; text-shadow: 0 0 10px rgba(255, 79, 154, .8); margin-top: 12px; }
-.intermission { position: relative; margin: 56px auto 0; max-width: 520px; padding: 10px; border-radius: 22px; background: linear-gradient(145deg, #3a1f49, #160c1d); box-shadow: 0 0 60px rgba(255, 79, 154, .3); transform: rotate(-1.5deg); }
-.intermission video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
-.intermission figcaption { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%) rotate(-2deg); margin: 0; white-space: nowrap; font-size: 30px; background: rgba(12, 7, 16, .9); padding: 6px 20px 8px; border-radius: 999px; border: 1px solid var(--pink); }
-@media (max-width: 760px) {
-  .scenes { grid-template-columns: 1fr; gap: 18px; }
-  .scenes figure:nth-child(2) { transform: rotate(1deg); }
-  .intermission figcaption { font-size: 24px; }
-}
 .scenes:empty { display: none; }
