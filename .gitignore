@@ -1,0 +1,5 @@
+# Never commit real saves or Steam files (steam_autocloud.vdf has your Steam account id)
+*.sav
+*.vdf
+*.json
+!package.json

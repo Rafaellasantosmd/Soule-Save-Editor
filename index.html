@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save Editor for PUKEY GODDESS SHOT TRICK / Drunken Goddess Reflux</title>
+<meta name="description" content="Free, open-source save editor for PUKEY GODDESS SHOT TRICK (Drunken Goddess Reflux). Edit coins, level, souls, drinks, endings and more. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Shrikhand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="sign">
+  <h1>Pandemonium<br><span>Save Editor</span></h1>
+  <p class="sub">For PUKEY GODDESS SHOT TRICK / Drunken Goddess Reflux. Your save never leaves this page: everything runs in your browser.</p>
+</header>
+
+<main>
+  <section id="drop" class="drop" tabindex="0" aria-label="Open a save file">
+    <svg class="glass" viewBox="0 0 120 150" aria-hidden="true">
+      <path class="glass-body" d="M14 10 L106 10 L94 132 Q93 140 85 140 L35 140 Q27 140 26 132 Z"/>
+      <path class="glass-liquor" d="M24 58 L96 58 L94 132 Q93 140 85 140 L35 140 Q27 140 26 132 Z"/>
+      <path class="glass-shine" d="M30 20 L36 120"/>
+    </svg>
+    <div class="drop-text">
+      <h2>Drop your <code>GameData.sav</code> here</h2>
+      <p>or <button type="button" id="pick" class="linkish">choose a file</button>. SystemData.sav works too.</p>
+      <details class="where">
+        <summary>Where is my save?</summary>
+        <p>Press <kbd>Win</kbd>+<kbd>R</kbd>, paste <code>%USERPROFILE%\AppData\LocalLow\AllianceArts\PUKEY_GODDESS_SHOT_TRICK</code> and press Enter. Copy the folder somewhere safe before editing anything.</p>
+        <p>Close the game first. If Steam Cloud brings the old save back, turn off Steam Cloud for the game while you swap the file, launch once, then turn it back on.</p>
+      </details>
+    </div>
+    <input type="file" id="file" accept=".sav" hidden>
+  </section>
+
+  <section id="editor" hidden>
+    <div class="bar" role="region" aria-label="File actions">
+      <div class="bar-file">
+        <strong id="fname"></strong>
+        <span id="status" aria-live="polite">No changes</span>
+      </div>
+      <div class="bar-actions">
+        <button type="button" id="undo" class="ghost" disabled>Discard changes</button>
+        <button type="button" id="other" class="ghost">Open another file</button>
+        <button type="button" id="download" class="primary">Download edited save</button>
+      </div>
+    </div>
+    <div id="groups"></div>
+    <details class="power">
+      <summary>Advanced: JSON export and import</summary>
+      <p>Export the whole save as JSON, edit it in any text editor, then import it back. Useful for comparing two saves or scripting changes.</p>
+      <div class="row">
+        <button type="button" id="exportJson" class="ghost">Export JSON</button>
+        <button type="button" id="importJson" class="ghost">Import JSON</button>
+        <input type="file" id="jsonFile" accept=".json" hidden>
+      </div>
+    </details>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+</main>
+
+<footer>
+  <p>Unofficial fan tool, not affiliated with WHO YOU or Alliance Arts. Always keep a backup: edited saves can break progress, and a game update can change the save format.</p>
+  <p><a href="https://github.com/Rafaellasantosmd/Soule-Save-Editor">Source on GitHub</a> · MIT license</p>
+</footer>
+
+<script src="gvas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
