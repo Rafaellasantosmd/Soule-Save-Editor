@@ -12,7 +12,10 @@ A free, open-source save editor for **PUKEY GODDESS SHOT TRICK** (also released 
 - **Drinks**: all 12 bottles of Hell's liquor, switch each one on or off
 - **Cards**: Drunken Deception card levels (Lv. 1 to MAX) with one click
 - **Endings**: all 11 endings as a checklist
+- **Quick actions**: 9,999 coins, all drinks, every soul, all cards to MAX, all key items, all endings, one click each
+- A list of every change before you download, and hints on which fields the game recalculates
 - Notes, paintings, tutorial flags and the bar exploration state of your current run
+- `ChallengeData.sav` (challenge mode, including difficulty) and `SystemData.sav` too
 - Anything else in the save, through a generic editor and JSON export/import
 
 ## How to use
@@ -30,7 +33,7 @@ If the game loads your old progress, Steam Cloud put the old file back. Right-cl
 
 ## Known limits
 
-- Drink IDs (10 to 120) follow the numbers in the game's own texture names. Card IDs (1 to 10) and ending IDs (1 to 11) follow the in-game order listed by the community wikis and match real saves, but they are not confirmed by the developers. Corrections are welcome.
+- Drink IDs (10 to 120) and the 54 soul IDs come from the game's own data assets; soul names are matched to the wiki's 54 names by elimination. Card IDs (1 to 10) and ending IDs (1 to 11) follow the in-game order listed by the community wikis and match real saves, but they are not confirmed by the developers. Corrections are welcome.
 - A game update can change the save format. The editor refuses to open any file it cannot write back byte-for-byte identical, so it will not silently corrupt a save, but always keep your backup.
 
 ## For developers
@@ -53,6 +56,8 @@ node tests/roundtrip.js path/to/GameData.sav
 
 - Art and achievement icons belong to Alliance Arts and WHO YOU. They are not stored in this repo: the page loads them straight from Steam.
 - Visual style inspired by the fan wiki [pukeygoddess.wiki](https://pukeygoddess.wiki).
+- The full lists of soul, drink, card and key item IDs come from [XRozennX/pukey-goddess-shot-trick-trainer](https://github.com/XRozennX/pukey-goddess-shot-trick-trainer) (MIT), read from the game's own data assets.
+- In-game test notes (coins apply at once, XP applies after a showdown, max alcohol is recalculated) come from [DelayNooMore/pukey-goddess-save-editor](https://github.com/DelayNooMore/pukey-goddess-save-editor).
 - Names of souls, drinks, cards and endings come from the community wikis ([pukeygoddess.wiki](https://pukeygoddess.wiki), [wikily.gg](https://wikily.gg/drunken-goddess-reflux), [NiaMeowDB](https://meowdb.com/db/drunken-goddess-reflux)). Soul names marked with `?` in the editor are best guesses from the ID.
 
 ## Disclaimer

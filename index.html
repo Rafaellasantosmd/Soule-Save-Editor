@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -23,6 +23,7 @@
 
 <section class="hero" id="top">
   <div class="hero-art" aria-hidden="true"></div>
+  <figure class="hero-shot" aria-hidden="true"><img id="heroShot" alt="" decoding="async"></figure>
   <div class="hero-in">
     <span class="tag">Fan-made · Works offline</span>
     <h1><span class="h1a">Soule</span><span class="h1b">Save Editor</span></h1>
@@ -39,7 +40,13 @@
   <section id="drop" class="panel drop" tabindex="0" aria-label="Open a save file">
     <p class="panel-label">Step 1</p>
     <h2>Drop <code>GameData.sav</code> anywhere on this page</h2>
-    <p>Or click here to choose it. <code>SystemData.sav</code> (language setting) works too.</p>
+    <p>Or click here to choose it. <code>ChallengeData.sav</code> (challenge mode) and <code>SystemData.sav</code> (language) work too.</p>
+    <ol class="steps">
+      <li><b>Open</b> your save here</li>
+      <li><b>Edit</b> with quick actions or by hand</li>
+      <li><b>Download</b> the edited file</li>
+      <li><b>Replace</b> the old one, then play</li>
+    </ol>
     <div id="where" class="where">
       <p class="panel-label">Where is my save?</p>
       <ol>
@@ -56,7 +63,7 @@
     <div class="bar" role="region" aria-label="File actions">
       <div class="bar-file">
         <strong id="fname"></strong>
-        <span id="status" aria-live="polite">No changes</span>
+        <span id="status" aria-live="polite">No changes yet</span>
       </div>
       <div class="bar-actions">
         <button type="button" id="undo" class="btn btn-ghost btn-small" disabled>Discard changes</button>
@@ -64,6 +71,7 @@
         <button type="button" id="download" class="btn btn-pink">Download edited save</button>
       </div>
     </div>
+    <ul id="changes" class="changes" hidden></ul>
     <div id="groups"></div>
     <details class="panel power">
       <summary>Advanced: JSON export and import</summary>
@@ -78,6 +86,7 @@
 
   <p id="error" class="panel error" role="alert" hidden></p>
 </main>
+<div id="toast" class="toast" role="status" hidden></div>
 
 <footer>
   <p>Unofficial fan tool, not affiliated with WHO YOU or Alliance Arts. Always keep a backup: edited saves can break progress, and a game update can change the save format.</p>
@@ -85,7 +94,7 @@
   <p><a href="https://github.com/Rafaellasantosmd/Soule-Save-Editor">Source on GitHub</a>, MIT license.</p>
 </footer>
 
-<script src="gvas.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="gvas.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

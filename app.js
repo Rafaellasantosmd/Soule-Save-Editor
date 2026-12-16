@@ -7,7 +7,18 @@
   // ------------------------------------------------------------ game art
   // Art and achievement icons, loaded from Steam's CDN (not stored in this repo).
   const CDN = 'https://shared.fastly.steamstatic.com/community_assets/images/apps/4150720/';
-  const HERO = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4150720/0b2e119f292fa34eb765f05684715f3a8cb5812e/library_hero.jpg';
+  const STORE = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/';
+  const PAGE_BG = STORE + '26c47eaf07ba6e9b51fd7f0065a17a3617ada8c8/page_bg_raw.jpg';
+  const shot = (h, size) => STORE + h + '/ss_' + h + '.' + (size || '1920x1080') + '.jpg';
+  const SHOTS = {
+    bar: '4a7e5afcd338d786241a08a8bfb7ebeabec2ffd4',
+    table: 'f354b24b2641c24ef45b396f5da6b117ed872d6a',
+    lean: 'e9051c7be3d5b8b7ccdc05518d3e278fc575485f',
+    drunk: 'c5f4cd66f44b37b84925581a9d3d5679902416d3',
+    restroom: '41a075ad28ad98358922f03c251ce336aeb5a7dc',
+    hall: '71646f42503d6d8ca24bcf3f4277533c6dfae8ff',
+    cards: '48edaab1d821ef2e8ffc3e233363ceb6b3c04a5d',
+  };
   const ICON = {
     // colour versions
     pukey: 'ce7bf23e0b11f7dbf5aaab25c8c91f73c9ee2275',
@@ -51,27 +62,27 @@
     SLOTH: ['Slothful', 'belphemead'], GLUTTONY: ['Gluttonous', 'beelzebourbon'], ENVY: ['Envious', 'leviavit'],
     LUST: ['Lustful', 'asmoretto'],
   };
-  const VIRTUES = { CHARITY: 'Benevolent', HOPE: 'Hopeful', FAITH: 'Faithful', JUSTICE: 'Just', PRUDENCE: 'Prudent', FORTITUDE: 'Courageous', COURAGE: 'Courageous', TEMPERANCE: 'Disciplined' };
-  const ONE_ROUND = { BLESSED: 'Blessed Soul', DRUNKARD: "Drunkard's Soul", MISER: "Miser's Soul", REJECTION: 'Intolerant Soul', INTOLERANT: 'Intolerant Soul' };
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
-  // returns { name, icon, sure } or null
-  function soulInfo(id) {
-    if (typeof id !== 'string') return null;
-    let m = id.match(/^SOULS_(UNIQUE|COMMON)_([A-Z]+)0?(\d)$/);
-    if (m && SINS[m[2]]) {
-      const n = +m[3];
-      return { name: SINS[m[2]][0] + ' Soul ' + (ROMAN[n] || n), icon: SINS[m[2]][1], sure: m[1] === 'UNIQUE' && n <= 4 };
-    }
-    if (m && m[1] === 'UNIQUE' && VIRTUES[m[2]]) return { name: VIRTUES[m[2]] + ' Soul', icon: null, sure: false };
-    if (m && m[1] === 'UNIQUE' && m[2] === 'DAREKA') return { name: 'Lost Soul ' + (ROMAN[+m[3]] || m[3]), icon: null, sure: false };
-    if (m && m[1] === 'COMMON' && ONE_ROUND[m[2]]) return { name: ONE_ROUND[m[2]], icon: null, sure: m[2] === 'BLESSED' || m[2] === 'DRUNKARD' };
-    m = id.match(/^SOULS_SPECIAL_(GOLD|SILVER)\d+$/);
-    if (m) return { name: (m[1] === 'GOLD' ? 'Golden' : 'Silver') + ' Soul', icon: null, sure: true };
-    return null;
+  // All 54 soul IDs as they exist in the game files (DA_Soul_*), matched to the wiki's 54 names.
+  const SOULS = {};
+  for (const [k, [adj, icon]] of Object.entries(SINS)) {
+    for (let n = 1; n <= 4; n++) SOULS['SOULS_UNIQUE_' + k + '0' + n] = [adj + ' Soul ' + ROMAN[n], icon, 'Sin'];
+    SOULS['SOULS_COMMON_' + k + '05'] = [adj + ' Soul V', icon, 'Sin'];
   }
-  const KEY_ITEMS = { KEY_GOLD: ['Golden Key', null], KEY_SILVER: ['Silver Key', null], KEY_GODDESS_FRAGMENT: ['Goddess Fragment', 'delirium'] };
+  [1, 2, 3].forEach(n => { SOULS['SOULS_UNIQUE_DAREKA0' + n] = ['Lost Soul ' + ROMAN[n], 'deception', 'Lost']; });
+  [1, 2, 3].forEach(n => { SOULS['SOULS_UNIQUE_ICE0' + n] = ['Cursed Soul ' + ROMAN[n], 'badBuzz', 'Cursed']; });
+  Object.entries({ CHARITY: 'Benevolent', COURAGE: 'Courageous', FAITH: 'Faithful', HOPE: 'Hopeful', JUSTICE: 'Just', ORDER: 'Disciplined', PRUDENCE: 'Prudent' })
+    .forEach(([k, v]) => { SOULS['SOULS_UNIQUE_' + k + '01'] = [v + ' Soul', 'water', 'Virtue']; });
+  SOULS.SOULS_SPECIAL_GOLD01 = ['Golden Soul', 'flatBroke', 'Key'];
+  SOULS.SOULS_SPECIAL_SILVER01 = ['Silver Soul', 'flatBroke', 'Key'];
+  SOULS.SOULS_COMMON_BLESSED01 = ['Blessed Soul', 'pukey', 'One round'];
+  SOULS.SOULS_COMMON_DRUNKARD01 = ["Drunkard's Soul", 'pukey', 'One round'];
+  SOULS.SOULS_COMMON_MISER01 = ["Miser's Soul", 'pukey', 'One round'];
+  SOULS.SOULS_COMMON_REJECTION01 = ['Intolerant Soul', 'pukey', 'One round'];
+  const soulInfo = (id) => SOULS[id] ? { name: SOULS[id][0], icon: SOULS[id][1], sure: true } : null;
+  const KEY_ITEMS = { KEY_SILVER: ['Silver Key', null], KEY_GOLD: ['Golden Key', null], KEY_GODDESS_FRAGMENT: ['Goddess Fragment', 'delirium'] };
   function keyInfo(id) { const k = KEY_ITEMS[id]; return k ? { name: k[0], icon: k[1], sure: true } : null; }
-  const SOUL_SUGGESTIONS = Object.keys(SINS).flatMap(s => [1, 2, 3, 4].map(n => 'SOULS_UNIQUE_' + s + '0' + n));
+  const SOUL_SUGGESTIONS = Object.keys(SOULS);
 
   // id: [name, icon, ABV, how you get it]
   const DRINKS = {
@@ -103,7 +114,8 @@
     9: ['Pukey Kiss', 'pukeyKiss', 'Lustful Souls'],
     10: ['Resetting Shot', 'leviavit', 'Envious Souls'],
   };
-  const cardInfo = (id) => CARDS[id] ? { name: CARDS[id][0], icon: CARDS[id][1], sure: true } : null;
+  const cardInfo = (id) => CARDS[id] ? { name: CARDS[id][0], icon: CARDS[id][1], sure: true }
+    : (id >= 101 && id <= 204) ? { name: 'Special card #' + id, icon: 'pukeyKiss', sure: false } : null;
   const LEVELS = ['Lv. 1', 'Lv. 2', 'Lv. 3', 'MAX'];
   const LEVEL_BTN = ['1', '2', '3', 'MAX'];
 
@@ -126,31 +138,34 @@
   // ------------------------------------------------------------ field catalogue
   // Friendly names for the fields we know. Anything not listed still shows up under "Other".
   const GROUPS = [
-    { id: 'progress', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
-    { id: 'souls', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Soul names come from the wiki. A name marked with ? is a best guess from the ID.' },
-    { id: 'drinks', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
-    { id: 'cards', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
-    { id: 'endings', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
-    { id: 'notes', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
-    { id: 'run', icon: 'ninetyNine', tag: 'Right now', title: 'Current run' },
+    { id: 'progress', art: 'bar', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
+    { id: 'souls', art: 'lean', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Every soul ID in the game files, with its name from the wiki. Owning a soul gives its bonus when the save loads.' },
+    { id: 'drinks', art: 'table', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
+    { id: 'cards', art: 'cards', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
+    { id: 'endings', art: 'drunk', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
+    { id: 'notes', art: 'restroom', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
+    { id: 'run', art: 'hall', icon: 'ninetyNine', tag: 'Right now', title: 'Current run' },
     { id: 'system', icon: 'water', tag: 'SystemData', title: 'Settings' },
     { id: 'other', icon: 'pukeyKiss', tag: 'Unmapped', title: 'Other fields', desc: 'Fields this editor has no friendly name for yet.' },
   ];
   const LABELERS = {
     AcquiredSoulCounts: soulInfo, RecentAcquiredSoulIDs: soulInfo,
     OwnedKeyItemIDs: keyInfo, EverAcquiredKeyItemIDs: keyInfo,
-    UnlockedDrinkIDs: drinkInfo, CurrentSkillItemIDs: cardInfo, SeenSkillRanks: cardInfo,
+    UnlockedDrinkIDs: drinkInfo, CurrentSkillItemIDs: cardInfo, SeenSkillRanks: cardInfo, SkillItemRanks: cardInfo,
     AchievedEndingIDs: endingInfo, EndingIDsReachedThisRun: endingInfo,
   };
   const FIELD_ICONS = { Coins: 'flatBroke', AlcoholMax: 'hellspirytus', OneNightCount: 'oneNight', bHasWonAgainstFam: 'delirium', PlayerLevel: 'ninetyNine' };
   const FIELDS = {
-    PlayerLevel: ['progress', 'Player level'],
-    TotalXP: ['progress', 'Total XP'],
-    Coins: ['progress', 'Coins'],
+    PlayerLevel: ['progress', 'Player level', 'Tip: change Total XP instead. The game works the level out from your XP.'],
+    TotalXP: ['progress', 'Total XP', 'Applies after you finish one showdown; your level updates with it.', 'works'],
+    Coins: ['progress', 'Coins', 'Applies as soon as you load the save.', 'works'],
     LP: ['progress', 'LP'],
     GameLevel: ['progress', 'LEVEL', 'Story level, 1 to 4.'],
     LevelWinCount: ['progress', 'Wins at this LEVEL'],
-    AlcoholMax: ['progress', 'Max alcohol'],
+    AlcoholMax: ['progress', 'Max alcohol', 'The game recalculates this from your level when it loads, so editing it does not stick.', 'recalc'],
+    Difficulty: ['progress', 'Difficulty', 'Challenge mode only.'],
+    CurrentAlcohol: ['run', 'Your current intoxication'],
+    FamCurrentAlcohol: ['run', "Femme's current intoxication"],
     PersistentAlcoholMaxBonus: ['progress', 'Permanent max alcohol bonus', 'Can be negative: Cool Off lowers it.'],
     InitialActiveTrickCount: ['progress', 'Starting active tricks'],
     OneNightCount: ['progress', 'Nights with Femme', 'The third night ends the run in LUSSURIA.'],
@@ -222,7 +237,10 @@
   function refreshStatus() {
     const ch = changedProps();
     const st = $('#status');
-    st.textContent = ch.length ? ch.length + (ch.length === 1 ? ' field changed: ' : ' fields changed: ') + ch.map(n => FIELDS[n] ? FIELDS[n][1] : n).join(', ') : 'No changes';
+    st.textContent = ch.length ? ch.length + (ch.length === 1 ? ' change ready' : ' changes ready') + ' to download' : 'No changes yet';
+    const list = $('#changes');
+    list.replaceChildren(...ch.map(n => h('li', {}, describeChange(n))));
+    list.hidden = !ch.length;
     st.classList.toggle('dirty', ch.length > 0);
     $('#undo').disabled = !ch.length;
     document.querySelectorAll('.field[data-prop]').forEach(el => el.classList.toggle('changed', ch.includes(el.dataset.prop)));
@@ -533,7 +551,14 @@
     draw();
     return wrap;
   }
+  function difficultySelect(p) {
+    const opts = ['EBCS_Difficulty::Normal', 'EBCS_Difficulty::Hard'];
+    if (!opts.includes(p.value)) opts.push(p.value);
+    return h('select', { class: 'select', onchange: e => { p.value = e.target.value; refreshStatus(); } },
+      opts.map(o => h('option', { value: o, selected: o === p.value }, o.split('::').pop())));
+  }
   const CUSTOM = {
+    Difficulty: (p) => p.type.name === 'EnumProperty' && typeof p.value === 'string' ? difficultySelect(p) : null,
     UnlockedDrinkIDs: (p) => p.type.inner[0].name === 'IntProperty' ? drinkGrid(p.value) : null,
     SkillItemRanks: (p) => p.type.inner[0].name === 'IntProperty' && p.type.inner[1].name === 'IntProperty' ? cardGrid(p.value, p.type.inner[1]) : null,
     AchievedEndingIDs: (p) => p.type.inner[0].name === 'IntProperty' ? endingGrid(p.value) : null,
@@ -565,6 +590,7 @@
       field.append(top && FIELD_ICONS[p.name] ? h('div', { class: 'field-head' }, iconImg(FIELD_ICONS[p.name], 'icon'), title) : title, ed);
     }
     if (hint) field.append(h('p', { class: 'hint' }, hint));
+    if (meta && meta[3]) field.append(h('span', { class: 'badge ' + meta[3] }, meta[3] === 'works' ? 'Tested: works' : 'Recalculated by the game'));
     return field;
   }
 
@@ -589,6 +615,80 @@
     if (/TipIDs/.test(name)) return 'dl-notes';
     if (/Painting/.test(name)) return 'dl-paintings';
     return undefined;
+  }
+
+  // ------------------------------------------------------------ quick actions
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200);
+  }
+  function quickActions() {
+    const find = n => state.save.root.props.find(p => p.name === n);
+    const intOk = p => p && p.type.name === 'IntProperty';
+    const arrInt = p => p && p.type.name === 'ArrayProperty' && p.type.inner[0].name === 'IntProperty' && p.value && p.value.items;
+    const arrName = p => p && p.type.name === 'ArrayProperty' && p.type.inner[0].name === 'NameProperty' && p.value && p.value.items;
+    const mapIntInt = p => p && p.type.name === 'MapProperty' && p.type.inner[0].name === 'IntProperty' && p.type.inner[1].name === 'IntProperty' && p.value && p.value.entries;
+    const mapNameInt = p => p && p.type.name === 'MapProperty' && p.type.inner[0].name === 'NameProperty' && p.value && p.value.entries;
+    const acts = [];
+    const coins = find('Coins');
+    if (intOk(coins)) acts.push(['flatBroke', 'Set coins to 9,999', 'Coins apply as soon as you load.', () => { coins.value = 9999; return 'Coins set to 9,999'; }]);
+    const drinks = find('UnlockedDrinkIDs');
+    if (arrInt(drinks)) acts.push(['mammotreau', 'Unlock all 12 drinks', 'Adds every bottle to your unlocked list.', () => {
+      let n = 0; for (const id of Object.keys(DRINKS).map(Number)) if (!drinks.value.items.includes(id)) { drinks.value.items.push(id); n++; }
+      return n ? n + ' drinks unlocked' : 'You already had every drink'; }]);
+    const souls = find('AcquiredSoulCounts');
+    if (mapNameInt(souls)) acts.push(['flatBroke', 'Get every soul', 'Adds the missing ones, one of each. Heads-up: holding Cursed Souls I to III makes the Level 3 door lead to I\'m In.', () => {
+      let n = 0; for (const id of Object.keys(SOULS)) if (!souls.value.entries.some(e => e[0] === id)) { souls.value.entries.push([id, 1]); n++; }
+      return n ? n + ' souls added' : 'You already had every soul'; }]);
+    const ranks = find('SkillItemRanks'), seen = find('SeenSkillRanks');
+    if (mapIntInt(ranks)) acts.push(['deception', 'All cards to MAX', 'Sets the 10 Drunken Deception cards to MAX.', () => {
+      for (const m of [ranks, seen]) {
+        if (!mapIntInt(m)) continue;
+        for (const id of Object.keys(CARDS).map(Number)) { const e = m.value.entries.find(x => x[0] === id); if (e) e[1] = 3; else m.value.entries.push([id, 3]); }
+      }
+      return 'All 10 cards set to MAX'; }]);
+    const owned = find('OwnedKeyItemIDs'), ever = find('EverAcquiredKeyItemIDs');
+    if (arrName(owned)) acts.push(['delirium', 'Get all 3 key items', 'Silver Key, Golden Key and Goddess Fragment.', () => {
+      let n = 0; for (const p of [owned, ever]) if (arrName(p)) for (const k of Object.keys(KEY_ITEMS)) if (!p.value.items.includes(k)) { p.value.items.push(k); if (p === owned) n++; }
+      return n ? n + ' key items added' : 'You already had every key item'; }]);
+    const ends = find('AchievedEndingIDs');
+    if (arrInt(ends)) acts.push(['badBuzz', 'Mark all endings seen', 'Fills the in-game ending list. Steam achievements are not affected.', () => {
+      let n = 0; for (const id of Object.keys(ENDINGS).map(Number)) if (!ends.value.items.includes(id)) { ends.value.items.push(id); n++; }
+      return n ? n + ' endings marked' : 'Every ending was already marked'; }]);
+    if (!acts.length) return null;
+    return h('section', { class: 'group quick', id: 'sec-quick', 'aria-labelledby': 'g-quick' },
+      h('div', { class: 'ghead' }, iconImg('ninetyNine', 'icon'),
+        h('div', {}, h('span', { class: 'tag' }, 'One click'), h('h3', { id: 'g-quick' }, 'Quick actions'),
+          h('p', {}, 'Common edits in one click. Nothing is saved until you download, and "Discard changes" undoes everything.'))),
+      h('div', { class: 'qa-grid' }, acts.map(([icon, label, sub, fn]) =>
+        h('button', { type: 'button', class: 'qa', onclick: () => { const msg = fn(); const y = scrollY; render(); scrollTo(0, y); toast(msg); } },
+          iconImg(icon), h('span', {}, h('b', {}, label), h('small', {}, sub))))));
+  }
+
+  // ------------------------------------------------------------ change list
+  function describeChange(name) {
+    const p = state.save.root.props.find(x => x.name === name);
+    let before;
+    try { before = JSON.parse(state.original.get(name), reviver); } catch { before = null; }
+    const label = FIELDS[name] ? FIELDS[name][1] : name;
+    if (!p || !before) return label;
+    const a = before.value, b = p.value;
+    const fmt = (v, lab) => { const i = lab && lab(v); return i ? i.name : String(typeof v === 'object' && v ? (v.name ?? '…') : v); };
+    if (typeof a !== 'object' || a === null) return label + ': ' + String(a) + ' → ' + String(b);
+    const lab = LABELERS[name];
+    if (a.items && b.items) {
+      const add = b.items.filter(x => !a.items.includes(x)), del = a.items.filter(x => !b.items.includes(x));
+      return label + ': ' + [add.length ? '+' + add.map(x => fmt(x, lab)).join(', +') : '', del.length ? '−' + del.map(x => fmt(x, lab)).join(', −') : ''].filter(Boolean).join('  ') || label;
+    }
+    if (a.entries && b.entries) {
+      const parts = [];
+      for (const [k, v] of b.entries) { const o = a.entries.find(e => e[0] === k); if (!o) parts.push('+' + fmt(k, lab)); else if (snap(o[1]) !== snap(v)) parts.push(fmt(k, lab) + ' ' + snap(o[1]) + '→' + snap(v)); }
+      for (const [k] of a.entries) if (!b.entries.some(e => e[0] === k)) parts.push('−' + fmt(k, lab));
+      const more = parts.length > 6 ? ' and ' + (parts.length - 6) + ' more' : '';
+      return label + ': ' + parts.slice(0, 6).join(', ') + more;
+    }
+    return label;
   }
 
   // ------------------------------------------------------------ tally (hero numbers)
@@ -627,6 +727,8 @@
       const g = FIELDS[p.name] ? FIELDS[p.name][0] : 'other';
       byGroup.get(g).push(p);
     }
+    const qa = quickActions();
+    if (qa) { root.append(qa); nav.push(h('a', { href: '#sec-quick' }, 'Quick actions')); }
     for (const g of GROUPS) {
       const props = byGroup.get(g.id);
       if (!props.length) continue;
@@ -634,7 +736,9 @@
       props.sort((a, b) => (Object.keys(FIELDS).indexOf(a.name) + 1 || 999) - (Object.keys(FIELDS).indexOf(b.name) + 1 || 999));
       const grid = h('div', { class: 'grid' }, props.map(p => propField(p, true)));
       root.append(h('section', { class: 'group', id: 'sec-' + g.id, 'aria-labelledby': 'g-' + g.id },
-        h('div', { class: 'ghead' }, iconImg(g.icon, 'icon'),
+        h('div', { class: 'ghead' + (g.art ? ' has-art' : '') },
+          g.art ? h('img', { class: 'gart', src: shot(SHOTS[g.art]), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }) : null,
+          iconImg(g.icon, 'icon'),
           h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null)),
         grid));
       nav.push(h('a', { href: '#sec-' + g.id }, g.title));
@@ -653,7 +757,8 @@
 
   // ------------------------------------------------------------ wiring
   // hero art and brand icon from Steam
-  document.documentElement.style.setProperty('--hero-img', 'url("' + HERO + '")');
+  document.documentElement.style.setProperty('--page-bg', 'url("' + PAGE_BG + '")');
+  $('#heroShot').src = shot(SHOTS.bar, '1920x1080');
   $('#brandIcon').src = iconUrl('pukey');
   drawTally();
 
