@@ -13,7 +13,9 @@ A free, open-source save editor for **PUKEY GODDESS SHOT TRICK** (also released 
 - **Cards**: Drunken Deception card levels (Lv. 1 to MAX) with one click
 - **Endings**: all 11 endings as a checklist
 - **Quick actions**: 9,999 coins, all drinks, every soul, all cards to MAX, all key items, all endings, one click each
-- A list of every change before you download, and hints on which fields the game recalculates
+- "Your tab": a receipt of every change before you download; click a line to jump to that field
+- Hints on which fields the game recalculates, from real in-game tests
+- Smooth animations with [anime.js](https://animejs.com) (turned off if your system asks for reduced motion)
 - Notes, paintings, tutorial flags and the bar exploration state of your current run
 - `ChallengeData.sav` (challenge mode, including difficulty) and `SystemData.sav` too
 - Anything else in the save, through a generic editor and JSON export/import
@@ -55,7 +57,7 @@ node tests/roundtrip.js path/to/GameData.sav
 ## Credits
 
 - Art and achievement icons belong to Alliance Arts and WHO YOU. They are not stored in this repo: the page loads them straight from Steam.
-- Visual style inspired by the fan wiki [pukeygoddess.wiki](https://pukeygoddess.wiki).
+- Background and screenshots are the official Steam store images.
 - The full lists of soul, drink, card and key item IDs come from [XRozennX/pukey-goddess-shot-trick-trainer](https://github.com/XRozennX/pukey-goddess-shot-trick-trainer) (MIT), read from the game's own data assets.
 - In-game test notes (coins apply at once, XP applies after a showdown, max alcohol is recalculated) come from [DelayNooMore/pukey-goddess-save-editor](https://github.com/DelayNooMore/pukey-goddess-save-editor).
 - Names of souls, drinks, cards and endings come from the community wikis ([pukeygoddess.wiki](https://pukeygoddess.wiki), [wikily.gg](https://wikily.gg/drunken-goddess-reflux), [NiaMeowDB](https://meowdb.com/db/drunken-goddess-reflux)). Soul names marked with `?` in the editor are best guesses from the ID.

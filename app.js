@@ -4,6 +4,24 @@
   const G = window.GVAS;
   const $ = (s) => document.querySelector(s);
 
+  // ------------------------------------------------------------ motion (anime.js, optional)
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const A = () => (!RM && window.anime) ? window.anime : null;
+  function fxIn(els, delay = 0) {
+    const a = A(); if (!a || !els.length) return;
+    a({ targets: els, translateY: [28, 0], opacity: [0, 1], delay: a.stagger(70, { start: delay }), duration: 800, easing: 'easeOutExpo' });
+  }
+  function fxPop(els) {
+    const a = A(); if (!a || !els || (els.length === 0)) return;
+    a({ targets: els, scale: [0.82, 1], delay: a.stagger ? a.stagger(40) : 0, duration: 750, easing: 'easeOutElastic(1, .55)' });
+  }
+  function fxFlash(el) { if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  function jumpTo(el, then) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+    setTimeout(() => { fxFlash(el); if (then) then(); }, RM ? 0 : 520);
+  }
+
   // ------------------------------------------------------------ game art
   // Art and achievement icons, loaded from Steam's CDN (not stored in this repo).
   const CDN = 'https://shared.fastly.steamstatic.com/community_assets/images/apps/4150720/';
@@ -223,7 +241,10 @@
         throw new Error('This save could not be read back identically, so editing it is not safe. Please open an issue on GitHub with the game version.');
       }
       state = { name: file.name, bytes, save, original: new Map(save.root.props.map(p => [p.name, snap(p)])) };
+      drawTally.prev = null;
       render();
+      $('#editor').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
+      fxIn([...document.querySelectorAll('#groups > .group')].slice(0, 4), 250);
     } catch (err) {
       showError('Could not open ' + file.name + ': ' + (err.message || err));
     }
@@ -239,8 +260,12 @@
     const st = $('#status');
     st.textContent = ch.length ? ch.length + (ch.length === 1 ? ' change ready' : ' changes ready') + ' to download' : 'No changes yet';
     const list = $('#changes');
-    list.replaceChildren(...ch.map(n => h('li', {}, describeChange(n))));
+    const before = new Set([...list.querySelectorAll('li')].map(li => li.dataset.prop));
+    list.replaceChildren(...ch.map(n => h('li', { 'data-prop': n },
+      h('button', { type: 'button', title: 'Show this field', onclick: () => jumpTo(document.querySelector('.field[data-prop="' + n + '"]')) }, describeChange(n)))));
     list.hidden = !ch.length;
+    const fresh = [...list.querySelectorAll('li')].filter(li => !before.has(li.dataset.prop));
+    const a = A(); if (a && fresh.length) a({ targets: fresh, translateX: [-16, 0], opacity: [0, 1], delay: a.stagger(60), duration: 500, easing: 'easeOutQuad' });
     st.classList.toggle('dirty', ch.length > 0);
     $('#undo').disabled = !ch.length;
     document.querySelectorAll('.field[data-prop]').forEach(el => el.classList.toggle('changed', ch.includes(el.dataset.prop)));
@@ -469,7 +494,7 @@
         const [name, icon, abv, how] = DRINKS[id];
         const on = list.items.includes(id);
         const sid = 'f' + (++uid);
-        grid.append(h('div', { class: 'card ' + (on ? 'on' : 'off') },
+        grid.append(h('div', { class: 'card ' + (on ? 'on' : 'off'), 'data-id': id },
           artBox(icon, name[0]),
           h('h4', {}, name),
           h('span', { class: 'meta' }, 'ABV ' + abv),
@@ -478,7 +503,7 @@
             h('input', { type: 'checkbox', class: 'switch', id: sid, checked: on, onchange: e => {
               if (e.target.checked) { if (!list.items.includes(id)) list.items.push(id); }
               else list.items = list.items.filter(x => x !== id);
-              draw(); refreshStatus();
+              draw(); refreshStatus(); fxPop(wrap.querySelector('[data-id="' + id + '"]'));
             } }), on ? 'Unlocked' : 'Locked')));
       }
       wrap.append(grid);
@@ -502,7 +527,7 @@
         const setVal = (v) => {
           if (v === null) map.entries = map.entries.filter(e => e[0] !== id);
           else if (entry) entry[1] = v; else map.entries.push([id, v]);
-          draw(); refreshStatus();
+          draw(); refreshStatus(); fxPop(wrap.querySelector('[data-id="' + id + '"]'));
         };
         let control;
         if (val === null || (val >= 0 && val <= 3)) {
@@ -511,7 +536,7 @@
         } else {
           control = scalarInput(vt, () => entry[1], v => { entry[1] = v; }, 'f' + (++uid));
         }
-        grid.append(h('div', { class: 'card ' + (val === null ? 'off' : 'on') },
+        grid.append(h('div', { class: 'card ' + (val === null ? 'off' : 'on'), 'data-id': id },
           artBox(c ? c[1] : null, '#'),
           h('h4', {}, c ? c[0] : 'Card #' + id),
           h('span', { class: 'meta' }, val === null ? 'Not in save' : (val >= 0 && val <= 3 ? LEVELS[val] : 'Rank ' + val)),
@@ -533,7 +558,7 @@
         const [name, type, cls] = ENDINGS[id];
         const on = list.items.includes(id);
         const sid = 'f' + (++uid);
-        grid.append(h('div', { class: 'card ending ' + (on ? 'on' : 'off') },
+        grid.append(h('div', { class: 'card ending ' + (on ? 'on' : 'off'), 'data-id': id },
           h('span', { class: 'num' }, String(id).padStart(2, '0')),
           h('span', { class: 'ending-type ' + cls }, type),
           h('h4', {}, name),
@@ -541,7 +566,7 @@
             h('input', { type: 'checkbox', class: 'switch', id: sid, checked: on, onchange: e => {
               if (e.target.checked) { if (!list.items.includes(id)) list.items.push(id); }
               else list.items = list.items.filter(x => x !== id);
-              draw(); refreshStatus();
+              draw(); refreshStatus(); fxPop(wrap.querySelector('[data-id="' + id + '"]'));
             } }), on ? 'Seen' : 'Not seen')));
       }
       wrap.append(grid);
@@ -621,6 +646,7 @@
   function toast(msg) {
     const t = $('#toast');
     t.textContent = msg; t.hidden = false;
+    const a = A(); if (a) a({ targets: t, translateY: [30, 0], opacity: [0, 1], duration: 500, easing: 'easeOutBack' });
     clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200);
   }
   function quickActions() {
@@ -632,37 +658,41 @@
     const mapNameInt = p => p && p.type.name === 'MapProperty' && p.type.inner[0].name === 'NameProperty' && p.value && p.value.entries;
     const acts = [];
     const coins = find('Coins');
-    if (intOk(coins)) acts.push(['flatBroke', 'Set coins to 9,999', 'Coins apply as soon as you load.', () => { coins.value = 9999; return 'Coins set to 9,999'; }]);
+    if (intOk(coins)) acts.push(['flatBroke', 'Set coins to 9,999', 'Coins apply as soon as you load.', () => { coins.value = 9999; return 'Coins set to 9,999'; }, '.field[data-prop="Coins"]']);
     const drinks = find('UnlockedDrinkIDs');
     if (arrInt(drinks)) acts.push(['mammotreau', 'Unlock all 12 drinks', 'Adds every bottle to your unlocked list.', () => {
       let n = 0; for (const id of Object.keys(DRINKS).map(Number)) if (!drinks.value.items.includes(id)) { drinks.value.items.push(id); n++; }
-      return n ? n + ' drinks unlocked' : 'You already had every drink'; }]);
+      return n ? n + ' drinks unlocked' : 'You already had every drink'; }, '#sec-drinks .cards']);
     const souls = find('AcquiredSoulCounts');
     if (mapNameInt(souls)) acts.push(['flatBroke', 'Get every soul', 'Adds the missing ones, one of each. Heads-up: holding Cursed Souls I to III makes the Level 3 door lead to I\'m In.', () => {
       let n = 0; for (const id of Object.keys(SOULS)) if (!souls.value.entries.some(e => e[0] === id)) { souls.value.entries.push([id, 1]); n++; }
-      return n ? n + ' souls added' : 'You already had every soul'; }]);
+      return n ? n + ' souls added' : 'You already had every soul'; }, '.field[data-prop="AcquiredSoulCounts"]']);
     const ranks = find('SkillItemRanks'), seen = find('SeenSkillRanks');
     if (mapIntInt(ranks)) acts.push(['deception', 'All cards to MAX', 'Sets the 10 Drunken Deception cards to MAX.', () => {
       for (const m of [ranks, seen]) {
         if (!mapIntInt(m)) continue;
         for (const id of Object.keys(CARDS).map(Number)) { const e = m.value.entries.find(x => x[0] === id); if (e) e[1] = 3; else m.value.entries.push([id, 3]); }
       }
-      return 'All 10 cards set to MAX'; }]);
+      return 'All 10 cards set to MAX'; }, '#sec-cards .cards']);
     const owned = find('OwnedKeyItemIDs'), ever = find('EverAcquiredKeyItemIDs');
     if (arrName(owned)) acts.push(['delirium', 'Get all 3 key items', 'Silver Key, Golden Key and Goddess Fragment.', () => {
       let n = 0; for (const p of [owned, ever]) if (arrName(p)) for (const k of Object.keys(KEY_ITEMS)) if (!p.value.items.includes(k)) { p.value.items.push(k); if (p === owned) n++; }
-      return n ? n + ' key items added' : 'You already had every key item'; }]);
+      return n ? n + ' key items added' : 'You already had every key item'; }, '.field[data-prop="OwnedKeyItemIDs"]']);
     const ends = find('AchievedEndingIDs');
     if (arrInt(ends)) acts.push(['badBuzz', 'Mark all endings seen', 'Fills the in-game ending list. Steam achievements are not affected.', () => {
       let n = 0; for (const id of Object.keys(ENDINGS).map(Number)) if (!ends.value.items.includes(id)) { ends.value.items.push(id); n++; }
-      return n ? n + ' endings marked' : 'Every ending was already marked'; }]);
+      return n ? n + ' endings marked' : 'Every ending was already marked'; }, '#sec-endings .cards']);
     if (!acts.length) return null;
     return h('section', { class: 'group quick', id: 'sec-quick', 'aria-labelledby': 'g-quick' },
       h('div', { class: 'ghead' }, iconImg('ninetyNine', 'icon'),
         h('div', {}, h('span', { class: 'tag' }, 'One click'), h('h3', { id: 'g-quick' }, 'Quick actions'),
           h('p', {}, 'Common edits in one click. Nothing is saved until you download, and "Discard changes" undoes everything.'))),
-      h('div', { class: 'qa-grid' }, acts.map(([icon, label, sub, fn]) =>
-        h('button', { type: 'button', class: 'qa', onclick: () => { const msg = fn(); const y = scrollY; render(); scrollTo(0, y); toast(msg); } },
+      h('div', { class: 'qa-grid' }, acts.map(([icon, label, sub, fn, target]) =>
+        h('button', { type: 'button', class: 'qa', onclick: () => {
+          const msg = fn(); const y = scrollY; render(); scrollTo(0, y); toast(msg);
+          const el = target && $(target);
+          jumpTo(el, () => fxPop(el ? el.querySelectorAll('.card.on, .kv-row, .chip') : []));
+        } },
           iconImg(icon), h('span', {}, h('b', {}, label), h('small', {}, sub))))));
   }
 
@@ -704,7 +734,21 @@
     } else {
       cells = [['54', 'Souls'], ['12', 'Drinks'], ['10', 'Cards'], ['11', 'Endings'], ['0', 'Uploads'], ['100%', 'In browser']];
     }
-    t.replaceChildren(...cells.map(([v, l]) => h('div', {}, h('dd', {}, String(v)), h('dt', {}, l))));
+    const prev = drawTally.prev || {};
+    const next = {};
+    t.replaceChildren(...cells.map(([v, l]) => {
+      const dd = h('dd', {}, String(v));
+      const m = String(v).match(/^(-?\d+)(.*)$/);
+      next[l] = m ? +m[1] : null;
+      const a = A();
+      if (a && m && prev[l] != null && prev[l] !== +m[1]) {
+        const o = { n: prev[l] };
+        a({ targets: o, n: +m[1], round: 1, duration: 900, easing: 'easeOutExpo', update: () => { dd.textContent = o.n + m[2]; } });
+        a({ targets: dd, scale: [1.25, 1], color: ['#ff86bd', '#ffffff'], duration: 900, easing: 'easeOutExpo' });
+      }
+      return h('div', {}, dd, h('dt', {}, l));
+    }));
+    drawTally.prev = next;
   }
 
   // ------------------------------------------------------------ render
@@ -728,7 +772,7 @@
       byGroup.get(g).push(p);
     }
     const qa = quickActions();
-    if (qa) { root.append(qa); nav.push(h('a', { href: '#sec-quick' }, 'Quick actions')); }
+    if (qa) { root.append(qa); nav.push(h('a', { href: '#sec-quick' }, 'Quick')); }
     for (const g of GROUPS) {
       const props = byGroup.get(g.id);
       if (!props.length) continue;
@@ -741,7 +785,7 @@
           iconImg(g.icon, 'icon'),
           h('div', {}, h('span', { class: 'tag' }, g.tag), h('h3', { id: 'g-' + g.id }, g.title), g.desc ? h('p', {}, g.desc) : null)),
         grid));
-      nav.push(h('a', { href: '#sec-' + g.id }, g.title));
+      nav.push(h('a', { href: '#sec-' + g.id }, ({ souls: 'Souls', notes: 'Notes', run: 'Run', other: 'Other' })[g.id] || g.title));
     }
     $('#nav').replaceChildren(...nav);
     drawTally();
