@@ -9,7 +9,7 @@ A free, open-source save editor for **PUKEY GODDESS SHOT TRICK** (also released 
 - Player level, XP, coins, LP, LEVEL, max alcohol and the permanent alcohol bonus
 - **Souls** you own and how many of each, by name (Wrathful Soul I, Golden Soul...) with the matching drink icon
 - **Key items**: Golden Key, Silver Key, Goddess Fragment
-- **Drinks**: all 12 bottles of Hell's liquor, switch each one on or off
+- **Drinks**: all 12 bottles of Hell's liquor, switch each one on or off (Water, Hellspirytus and Astaquila only come from rules during a round, so editing them does nothing)
 - **Cards**: Drunken Deception card levels (Lv. 1 to MAX) with one click
 - **Endings**: all 11 endings as a checklist
 - **Quick actions**: 9,999 coins, all drinks, every soul, all cards to MAX, all key items, all endings, one click each

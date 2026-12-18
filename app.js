@@ -152,6 +152,8 @@
     110: ['Beelzebourbon', 'beelzebourbon', '5', 'Gluttonous Soul I'],
     120: ['Astaquila', 'astaquila', '=Femme', 'Goddess Fragment'],
   };
+  // Water, Hellspirytus and Astaquila only show up through a rule during a round, so unlocking them in the save does nothing
+  const ROUND_ONLY = new Set([30, 40, 120]);
   const drinkInfo = (id) => DRINKS[id] ? { name: DRINKS[id][0], icon: DRINKS[id][1], sure: true } : null;
 
   // id: [name, icon, soul line that levels it]
@@ -193,7 +195,7 @@
   const GROUPS = [
     { id: 'progress', art: 'bar', sticker: 'smug', icon: 'pukey', tag: 'Your night so far', title: 'Progress', desc: 'Keep player level and XP consistent with each other, or the game may correct them on load.' },
     { id: 'souls', art: 'lean', sticker: 'shock', icon: 'flatBroke', tag: '54 in the game', title: 'Souls and keys', desc: 'Every soul ID in the game files, with its name from the wiki. Owning a soul gives its bonus when the save loads.' },
-    { id: 'drinks', art: 'table', sticker: 'lean', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water and Hellspirytus normally come from Femme\'s rules, not from unlocking.' },
+    { id: 'drinks', art: 'table', sticker: 'lean', icon: 'mammotreau', tag: "Hell's liquor", title: 'Drinks', desc: 'Switch a bottle on to add it to your unlocked drinks. Water, Hellspirytus and Astaquila only appear through a rule during a round, so switching them on here does nothing.' },
     { id: 'cards', art: 'cards', sticker: 'celebrate', icon: 'deception', tag: 'Drunken Deception', title: 'Cards', desc: 'Card levels normally come from souls. Pick a level to change it.' },
     { id: 'endings', art: 'drunk', sticker: 'sleepy', icon: 'badBuzz', tag: '11 endings', title: 'Endings', desc: 'Endings you have seen. Numbers follow the wiki\'s ending list.' },
     { id: 'notes', art: 'restroom', icon: 'oneNight', tag: 'Around the bar', title: 'Notes and tutorials' },
@@ -534,6 +536,7 @@
           h('h4', {}, name),
           h('span', { class: 'meta' }, 'ABV ' + abv),
           h('span', { class: 'meta dim' }, how),
+          ROUND_ONLY.has(id) ? h('span', { class: 'badge recalc', title: 'This drink comes from a rule during the round. Switching it on here does not add it to your rounds.' }, 'Round rule only') : null,
           h('label', { class: 'switchrow', for: sid },
             h('input', { type: 'checkbox', class: 'switch', id: sid, checked: on, onchange: e => {
               if (e.target.checked) { if (!list.items.includes(id)) list.items.push(id); }
@@ -695,9 +698,9 @@
     const coins = find('Coins');
     if (intOk(coins)) acts.push(['flatBroke', 'Set coins to 9,999', 'Coins apply as soon as you load.', () => { coins.value = 9999; return 'Coins set to 9,999'; }, '.field[data-prop="Coins"]']);
     const drinks = find('UnlockedDrinkIDs');
-    if (arrInt(drinks)) acts.push(['mammotreau', 'Unlock all 12 drinks', 'Adds every bottle to your unlocked list.', () => {
-      let n = 0; for (const id of Object.keys(DRINKS).map(Number)) if (!drinks.value.items.includes(id)) { drinks.value.items.push(id); n++; }
-      return n ? n + ' drinks unlocked' : 'You already had every drink'; }, '#sec-drinks .cards']);
+    if (arrInt(drinks)) acts.push(['mammotreau', 'Unlock all regular drinks', 'Adds the 9 drinks you can unlock. Water, Hellspirytus and Astaquila only come from rules during a round, so they are left out.', () => {
+      let n = 0; for (const id of Object.keys(DRINKS).map(Number)) if (!ROUND_ONLY.has(id) && !drinks.value.items.includes(id)) { drinks.value.items.push(id); n++; }
+      return n ? n + ' drinks unlocked' : 'You already had every regular drink'; }, '#sec-drinks .cards']);
     const souls = find('AcquiredSoulCounts');
     if (mapNameInt(souls)) acts.push(['flatBroke', 'Get every soul', 'Adds the missing ones, one of each. Heads-up: holding Cursed Souls I to III makes the Level 3 door lead to I\'m In.', () => {
       let n = 0; for (const id of Object.keys(SOULS)) if (!souls.value.entries.some(e => e[0] === id)) { souls.value.entries.push([id, 1]); n++; }
